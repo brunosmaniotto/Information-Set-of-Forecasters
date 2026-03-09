@@ -1,0 +1,2886 @@
+
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{setspace}
+\usepackage{pdflscape}
+\usepackage{makecell}
+
+\onehalfspacing
+
+\title{\textbf{Online Appendix: Source Tables}\\[0.5em]
+\large The Information Set of Forecasters:\\An Interpretable Machine Learning Approach}
+\author{Bruno Cittolin Smaniotto}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent This online appendix documents the numerical results underlying the claims in ``The Information Set of Forecasters: An Interpretable Machine Learning Approach.'' Each table reports pipeline outputs and references the generating code. A replication package is available upon request.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\subsection*{Conventions}\label{sec:conventions}
+
+The following conventions apply throughout this appendix unless otherwise noted.
+
+\begin{itemize}
+\item \textbf{Ranking tables.} Bold indicates the best model per target. Evaluation RMSE computed on the 40-observation evaluation period (2015Q1--2024Q4). --- indicates convergence failure.
+\item \textbf{Model Confidence Set (MCS) tables.} $p$-values from the MCS elimination procedure at the 10\% significance level. $^{*}$ = included in the MCS. --- indicates early elimination ($p < 0.001$).
+\item \textbf{SHAP tables.} Mean absolute SHAP values averaged across the top 3 models per target (consensus ranking). TreeSHAP for tree models, LinearSHAP for linear models, KernelSHAP for all others.
+\item \textbf{Structural break tables.} Bai-Perron tests for up to 5 breaks with 15\% minimum segment length. CUSUM-of-squares tests variance stability under the null of constant variance. TVP breaks detected via Bayesian forward-filtering backward-sampling.
+\item \textbf{Factor sufficiency tables.} RMSE ratio = factor-based RMSE / full-feature RMSE. Values below 1.10 are deemed factor-sufficient ($^{*}$). Five principal components selected by Bai-Ng $IC_2$ criterion, explaining 68.8\% of variance in 234 features. Bold indicates ratios exceeding 2.0.
+\end{itemize}
+
+% =============================================================================
+\section{Section 3: Inflation Expectations}
+% =============================================================================
+
+Eight targets are reported below: four expectation levels (Michigan 1-year, Michigan 5-year, SPF 1-year, SPF 10-year) and four expected changes (survey median minus current realized inflation).
+
+% -----------------------------------------------------------------------------
+\subsection{Full Model Rankings}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: expectation level targets.}\label{tab:oa_rankings_levels}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS          & \textbf{0.681} & 0.187 & \textbf{0.175} & \textbf{0.180} \\
+LLT           & 0.699 & 0.183 & 0.176 & 0.267 \\
+UCM           & 1.008 & \textbf{0.183} & 0.192 & 0.229 \\
+Markov Switch.& 0.754 & 0.260 & 0.891 & 0.320 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP           & 0.837 & 0.869 & 0.405 & 0.351 \\
+Rolling ENet  & 0.829 & 0.312 & 0.222 & 0.446 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge         & 0.750 & 0.293 & 0.370 & 0.381 \\
+Lasso         & 0.835 & 0.322 & 0.442 & 0.327 \\
+Elastic Net   & 0.835 & 0.317 & 0.450 & 0.349 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.751 & 0.341 & 0.265 & 0.376 \\
+XGBoost       & 0.823 & 0.374 & 0.244 & 0.321 \\
+LightGBM      & 0.778 & 0.333 & 0.256 & 0.724 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.837 & 0.291 & 0.247 & 0.383 \\
+GPR Mat\'ern 2.5 & 0.858 & 0.284 & 0.265 & 0.398 \\
+GPR RQ        & 0.858 & 0.268 & 0.264 & 0.433 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk   & 0.882 & 0.274 & 0.510 & 0.623 \\
+Hist.\ Mean   & 0.835 & 0.391 & 0.380 & 0.439 \\
+AR(1)         & 0.834 & 0.363 & 0.344 & 0.449 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. Models grouped by family. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: expected change targets.}\label{tab:oa_rankings_changes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS          & 0.948 & \textbf{1.148} & \textbf{1.140} & 0.979 \\
+LLT           & \textbf{0.935} & 1.237 & 1.205 & \textbf{0.946} \\
+UCM           & 1.488 & 1.326 & 1.243 & 2.409 \\
+Markov Switch.& 1.517 & 3.367 & 2.544 & 2.574 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP           & 2.180 & 1.702 & 2.368 & 1.975 \\
+Rolling ENet  & 1.662 & 2.425 & 2.129 & 2.013 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge         & 1.499 & 1.938 & 1.778 & 1.700 \\
+Lasso         & 1.849 & 2.030 & 1.937 & 1.773 \\
+Elastic Net   & 1.460 & 2.110 & 1.934 & 1.771 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 1.640 & 1.987 & 1.804 & 1.659 \\
+XGBoost       & 1.952 & 1.978 & 2.148 & 1.739 \\
+LightGBM      & 1.585 & 2.152 & 1.900 & 1.724 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.502 & 2.225 & 1.819 & 1.848 \\
+GPR Mat\'ern 2.5 & 1.563 & 2.245 & 1.855 & 1.928 \\
+GPR RQ        & 1.631 & 2.227 & 1.796 & 1.919 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk   & 2.483 & 3.194 & 2.723 & 2.615 \\
+Hist.\ Mean   & 1.588 & 2.274 & 2.099 & 1.975 \\
+AR(1)         & 1.539 & 2.243 & 2.071 & 1.946 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Expected change defined as survey median minus current realized inflation. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}\_expected\_change/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Model Confidence Sets}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: expectation level targets.}\label{tab:oa_mcs_levels}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS          & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+LLT           & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.297$^{*}$ \\
+UCM           & --- & 0.243$^{*}$ & 1.000$^{*}$ & 0.200$^{*}$ \\
+Markov Switch.& 1.000$^{*}$ & 0.003 & --- & 0.172$^{*}$ \\
+TVP           & 1.000$^{*}$ & --- & 0.056 & 0.126$^{*}$ \\
+Rolling ENet  & 1.000$^{*}$ & 0.010 & 0.288$^{*}$ & 0.039 \\
+Ridge         & 1.000$^{*}$ & 0.014 & 0.013 & 0.036 \\
+Lasso         & 1.000$^{*}$ & 0.003 & 0.014 & 0.173$^{*}$ \\
+Elastic Net   & 1.000$^{*}$ & 0.008 & 0.025 & 0.110$^{*}$ \\
+Random Forest & 1.000$^{*}$ & 0.003 & 0.103$^{*}$ & 0.062 \\
+XGBoost       & 1.000$^{*}$ & 0.003 & 0.343$^{*}$ & 0.127$^{*}$ \\
+LightGBM      & 1.000$^{*}$ & 0.003 & 0.272$^{*}$ & --- \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & 0.011 & 0.240$^{*}$ & 0.032 \\
+GPR Mat\'ern 2.5 & 1.000$^{*}$ & 0.015 & 0.027 & 0.032 \\
+GPR RQ        & 1.000$^{*}$ & 0.020 & 0.027 & 0.030 \\
+Random Walk   & 1.000$^{*}$ & 0.020 & 0.006 & 0.006 \\
+Hist.\ Mean   & 1.000$^{*}$ & 0.003 & 0.008 & 0.017 \\
+AR(1)         & 1.000$^{*}$ & 0.011 & 0.011 & 0.017 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{17} & \textbf{3} & \textbf{7} & \textbf{6} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: expected change targets.}\label{tab:oa_mcs_changes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS          & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.240$^{*}$ \\
+LLT           & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+UCM           & 1.000$^{*}$ & 0.243$^{*}$ & 0.476$^{*}$ & 0.074 \\
+Markov Switch.& 1.000$^{*}$ & 0.003 & 0.009 & 0.025 \\
+TVP           & 0.000 & 0.017 & 0.013 & 0.007 \\
+Rolling ENet  & 0.052 & 0.010 & 0.014 & 0.009 \\
+Ridge         & 1.000$^{*}$ & 0.022 & 0.017 & 0.009 \\
+Lasso         & 0.035 & 0.019 & 0.014 & 0.020 \\
+Elastic Net   & 1.000$^{*}$ & 0.014 & 0.025 & 0.016 \\
+Random Forest & 0.059 & 0.018 & 0.030 & 0.014 \\
+XGBoost       & 0.017 & 0.019 & 0.012 & 0.022 \\
+LightGBM      & 0.082 & 0.016 & 0.021 & 0.014 \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & 0.008 & 0.025 & 0.016 \\
+GPR Mat\'ern 2.5 & 0.090 & 0.014 & 0.027 & 0.008 \\
+GPR RQ        & 0.064 & 0.016 & 0.030 & 0.015 \\
+Random Walk   & 0.001 & 0.000 & 0.002 & 0.034 \\
+Hist.\ Mean   & 0.074 & 0.012 & 0.008 & 0.008 \\
+AR(1)         & 0.113$^{*}$ & 0.015 & 0.011 & 0.008 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{8} & \textbf{3} & \textbf{3} & \textbf{2} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}\_expected\_change/mcs\_result.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance (top 10 features): expectation level targets.}\label{tab:oa_shap_levels}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1-Year} & & \multicolumn{2}{c}{SPF 1-Year} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1  & Retail sales (YoY)          & 0.091 & & Retail sales (YoY)          & 0.860 \\
+2  & Personal income (L1Q)       & 0.063 & & Nonfarm payrolls (L1Q)      & 0.858 \\
+3  & Mortgage rate (L4Q)         & 0.061 & & Policy uncert.\ vol.        & 0.845 \\
+4  & Fed funds (QoQ)             & 0.060 & & Personal income (L1Q)       & 0.791 \\
+5  & CPI energy (YoY)            & 0.058 & & Case-Shiller (L4Q)          & 0.652 \\
+6  & Policy uncert.\ vol.        & 0.053 & & Mortgage rate (L4Q)         & 0.603 \\
+7  & VIX (12m MA)                & 0.051 & & Real fed funds (L4Q)        & 0.565 \\
+8  & CPI shelter (L4Q)           & 0.050 & & Avg.\ hourly earnings (L4Q) & 0.552 \\
+9  & Nonfarm payrolls (L1Q)      & 0.049 & & Unemployment gap (4Q MA)    & 0.552 \\
+10 & Real fed funds (L4Q)        & 0.048 & & Policy uncert.\ (12m MA)    & 0.536 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+
+\vspace{1em}
+
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 5-Year} & & \multicolumn{2}{c}{SPF 10-Year} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1  & Retail sales (YoY)          & 0.590 & & Retail sales (YoY)          & 0.723 \\
+2  & Nonfarm payrolls (L1Q)      & 0.558 & & Nonfarm payrolls (L1Q)      & 0.719 \\
+3  & Personal income (L1Q)       & 0.511 & & Personal income (L1Q)       & 0.668 \\
+4  & Policy uncert.\ vol.        & 0.494 & & Policy uncert.\ vol.        & 0.606 \\
+5  & Case-Shiller (L4Q)          & 0.424 & & Real fed funds (L4Q)        & 0.485 \\
+6  & Mortgage rate (L4Q)         & 0.410 & & Case-Shiller (L4Q)          & 0.478 \\
+7  & Real fed funds (L4Q)        & 0.391 & & CPI shelter (L4Q)           & 0.459 \\
+8  & CPI shelter (L4Q)           & 0.371 & & Avg.\ hourly earnings (L4Q) & 0.458 \\
+9  & Unemployment gap (4Q MA)    & 0.364 & & Unemployment gap (4Q MA)    & 0.451 \\
+10 & Avg.\ hourly earnings (L4Q) & 0.361 & & CPI energy (YoY)            & 0.447 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus permutation importance (top 10 features): expectation level targets.}\label{tab:oa_perm_levels}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1-Year} & & \multicolumn{2}{c}{SPF 1-Year} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & Importance & & Feature & Importance \\
+\midrule
+1  & Policy uncert.\ (L4Q)       & 0.00448 & & CPI medical (YoY)           & 0.00540 \\
+2  & S\&P 500 (YoY, L1Q)        & 0.00230 & & PCE vs.\ target             & 0.00208 \\
+3  & Initial claims (L4Q)        & 0.00158 & & CPI core vol.               & 0.00170 \\
+4  & Oil WTI (YoY)               & 0.00138 & & Yield curve z-score         & 0.00052 \\
+5  & Yield curve vol.            & 0.00130 & & Gas price (QoQ)             & 0.00021 \\
+6  & PPI commodities (YoY)       & 0.00117 & & Consumer sent.\ vol.        & 0.00009 \\
+7  & PCE headline (YoY)          & 0.00104 & & Real fed funds z-score      & 0.00002 \\
+8  & CPI core vol.               & 0.00103 & & Oil WTI (QoQ, L4Q)         & 0.00001 \\
+9  & CPI vehicles (YoY)          & 0.00092 & & --- & --- \\
+10 & S\&P 500 (12m MA)           & 0.00090 & & --- & --- \\
+\bottomrule
+\addlinespace
+\end{tabular}
+
+\vspace{1em}
+
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 5-Year} & & \multicolumn{2}{c}{SPF 10-Year} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & Importance & & Feature & Importance \\
+\midrule
+1  & CPI medical (YoY, L1Q)      & 0.01189 & & CPI vehicles (YoY)          & 0.03307 \\
+2  & CPI medical (YoY, L4Q)      & 0.00435 & & CPI medical (YoY)           & 0.01247 \\
+3  & Output gap growth (L4Q)     & 0.00053 & & Fed funds z-score           & 0.01029 \\
+4  & Fed funds (QoQ)             & 0.00019 & & CPI medical (YoY, L4Q)      & 0.00786 \\
+5  & --- & --- & & Yield curve z-score         & 0.00657 \\
+6  & --- & --- & & CPI core vol.               & 0.00207 \\
+7  & --- & --- & & Gas price (QoQ)             & 0.00163 \\
+8  & --- & --- & & Fed funds (QoQ, L4Q)        & 0.00162 \\
+9  & --- & --- & & Yield curve 10y--FF         & 0.00056 \\
+10 & --- & --- & & S\&P 500 (12m MA)           & 0.00029 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean decrease in negative RMSE from 10 random permutations, averaged across top 3 models per target. --- indicates fewer than 10 features with positive importance. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Private Information Tests}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-survey private information tests: expectation level targets.}\label{tab:oa_private_info}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Test & Target & \makecell{Models\\Improved} & \makecell{Sig.\ at\\$p < 0.10$} & \makecell{Mean RMSE\\$\Delta$\%} & \makecell{Best Model\\($\Delta$\%, $p$)} \\
+\midrule
+\multicolumn{6}{l}{\textit{Value tests: does adding the other survey's median improve predictions?}} \\
+SPF $\to$ Michigan  & michigan\_1yr & 2/18 & 1/18 & $+$0.13\% & RF ($+$2.24\%, $p$=0.072) \\
+Michigan $\to$ SPF  & spf\_1yr      & 2/18 & 1/18 & $+$0.14\% & RF ($+$1.70\%, $p$=0.048) \\
+\addlinespace
+\multicolumn{6}{l}{\textit{Orthogonality tests: does the residualized survey component predict the other?}} \\
+SPF resid.\ $\to$ Michigan  & michigan\_1yr & 1/18 & 0/18 & $-$0.01\% & Ridge ($+$0.02\%, $p$=0.977) \\
+Michigan resid.\ $\to$ SPF  & spf\_1yr      & 1/18 & 0/18 & $-$0.00\% & Ridge ($+$0.77\%, $p$=0.716) \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Value tests add the other survey's median as an additional feature. Orthogonality tests first residualize the survey median against the 234 macro features via Ridge regression, then test whether the residual adds predictive content. Significance assessed by two-sided Diebold-Mariano test. RF = Random Forest. \\[2pt]
+\textit{Output:} \texttt{Output/SectionSpecific/private\_info\_pipeline/cross\_survey\_detailed.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Factor Sufficiency}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Factor sufficiency by model: expectation level targets.}\label{tab:oa_factor_sufficiency}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS          & 1.220 & 1.434 & \textbf{4.749} & \textbf{5.086} \\
+LLT           & 1.101 & 1.534 & \textbf{2.775} & 1.728 \\
+UCM           & 0.780$^{*}$ & 1.486 & \textbf{2.830} & \textbf{2.028} \\
+Markov Switch.& 0.816$^{*}$ & 0.986$^{*}$ & 0.538$^{*}$ & 1.137 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP           & 1.387 & 0.599$^{*}$ & 1.068$^{*}$ & 1.150 \\
+Rolling ENet  & 0.975$^{*}$ & 1.040$^{*}$ & 1.105 & 1.127 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge         & 0.975$^{*}$ & 1.001$^{*}$ & 0.989$^{*}$ & 1.206 \\
+Lasso         & 0.968$^{*}$ & 0.988$^{*}$ & 0.859$^{*}$ & 1.104 \\
+Elastic Net   & 0.971$^{*}$ & 1.035$^{*}$ & 0.845$^{*}$ & 1.151 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.972$^{*}$ & 0.972$^{*}$ & 1.173 & 1.173 \\
+XGBoost       & 0.772$^{*}$ & 0.931$^{*}$ & 1.240 & 1.112 \\
+LightGBM      & 0.934$^{*}$ & 0.979$^{*}$ & 1.261 & 0.963$^{*}$ \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & 0.962$^{*}$ & 1.307 & 1.181 \\
+GPR Mat\'ern 2.5 & 1.000$^{*}$ & 1.014$^{*}$ & 1.313 & 1.137 \\
+GPR RQ        & 1.000$^{*}$ & 1.038$^{*}$ & 1.401 & 1.036$^{*}$ \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk   & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Hist.\ Mean   & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+AR(1)         & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+\midrule
+\textbf{Sufficient} & \textbf{14/18} & \textbf{11/18} & \textbf{8/18} & \textbf{5/18} \\
+\textbf{Mean Ratio} & \textbf{1.00} & \textbf{1.09} & \textbf{1.49} & \textbf{1.46} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
+\textit{Output:} \texttt{Output/Factor\_Pipeline/factor\_sufficiency\_\{target\}.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Dynamics}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Distributed lag half-lives: expectation level targets.}\label{tab:oa_halflives}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\textbf{Target half-life (Q)} & \textbf{1.87} & \textbf{4.29} & \textbf{6.60} & \textbf{7.54} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Feature-level half-lives (quarters)}} \\
+Feature 1 & CPI energy: 6 & BAA yield (L1Q): 3 & CPI core: 0 & Treasury 2Y (L1Q): 1 \\
+Feature 2 & CPI vehicles (L1Q): 5 & CPI medical (L4Q): 4 & Treasury 10Y (L4Q): 2 & Treasury 10Y: 0 \\
+Feature 3 & Import prices: 0 & BAA yield: 4 & Cap.\ util.: 0 & Mortgage rate: 2 \\
+Feature 4 & Real wage growth: 1 & Mortgage rate (L4Q): 5 & Treasury 2Y (L1Q): 0 & PCE vs.\ target: 0 \\
+Feature 5 & PPI commodities (L1Q): 3 & Mortgage rate (L1Q): 1 & Mortgage rate (L1Q): 6 & PCE core: 0 \\
+Feature 6 & CPI core vol.: 0 & Treasury 10Y (L4Q): 0 & Treasury 10Y MA: 1 & Cap.\ util.: 0 \\
+Feature 7 & CPI vehicles: 6 & Treasury 10Y (L1Q): 5 & Treasury 10Y (L1Q): 6 & CPI core MA: 5 \\
+Feature 8 & CPI headline: 3 & Mortgage rate: 0 & Treasury 2Y: 4 & CPI core (L1Q): 2 \\
+Feature 9 & PPI commodities: 4 & Treasury 10Y MA: 0 & Mortgage rate: 1 & Treasury 2Y: 0 \\
+Feature 10& PCE headline: 0 & Treasury 10Y: 1 & Treasury 10Y: 3 & CPI core: 4 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the lag $h^*$ at which the cumulative distributed lag coefficient reaches 50\% of its long-run total. Feature-level half-lives computed from Ridge-regularized distributed lag models with up to 8 quarterly lags. 0 = immediate absorption. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{TVP mean coefficients (top features): expectation level targets.}\label{tab:oa_tvp}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lclc@{}}
+\toprule
+\multicolumn{2}{c}{Michigan 1-Year} & \multicolumn{2}{c}{Michigan 5-Year} \\
+\cmidrule(r){1-2} \cmidrule(l){3-4}
+Feature & Mean Coef. & Feature & Mean Coef. \\
+\midrule
+Intercept             & $+$3.78  & Intercept             & $+$3.48  \\
+Real wage growth      & $+$1.29  & Mortgage rate          & $+$0.084 \\
+CPI core vol.         & $-$1.70  & Mortgage rate (L1Q)    & $+$0.081 \\
+CPI headline          & $-$0.71  & CPI medical (L4Q)      & $+$0.047 \\
+Import prices         & $+$0.074 & Treasury 10Y MA        & $+$0.036 \\
+CPI energy            & $+$0.068 & BAA yield (L1Q)        & $-$0.018 \\
+CPI vehicles (L1Q)    & $+$0.064 & Treasury 10Y           & $-$0.053 \\
+\midrule
+\multicolumn{2}{c}{SPF 1-Year} & \multicolumn{2}{c}{SPF 10-Year} \\
+\cmidrule(r){1-2} \cmidrule(l){3-4}
+Feature & Mean Coef. & Feature & Mean Coef. \\
+\midrule
+Intercept             & $-$10.79 & Intercept             & $-$2.78  \\
+CPI core              & $+$0.328 & PCE vs.\ target       & $+$3.02  \\
+Mortgage rate (L1Q)   & $+$0.249 & Mortgage rate          & $+$0.313 \\
+Cap.\ utilization     & $+$0.137 & CPI core              & $+$0.203 \\
+Mortgage rate          & $+$0.123 & CPI core (L1Q)        & $+$0.159 \\
+Treasury 10Y MA       & $+$0.052 & Cap.\ utilization     & $+$0.118 \\
+Treasury 2Y (L1Q)     & $-$0.216 & PCE core              & $-$2.53  \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean coefficients from Kalman filter TVP model with random-walk state evolution ($\beta_t = \beta_{t-1} + w_t$, $\text{Var}(w_t) = 0.01 \cdot I$). Features are the top predictors identified by absolute correlation with the target, computed on the tuning sample. Coefficients averaged over the full sample (1992Q1--2024Q4). \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/tvp/kalman\_coefs.csv}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Structural Breaks}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break tests: expectation level targets.}\label{tab:oa_breaks}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{Bai-Perron mean breaks}} \\
+Number of breaks    & 1 & 1 & 1 & 1 \\
+Break date          & 2008Q4 & 1996Q4 & 1998Q1 & 1997Q4 \\
+Sup-$F$ statistic   & 22.39 & 35.13 & 247.16 & 162.23 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Variance break (CUSUM-of-squares)}} \\
+Test statistic      & 7.50 & 6.46 & 8.09 & 7.15 \\
+$p$-value           & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 \\
+Break date          & 2020Q1 & 2020Q1 & 2020Q1 & 2020Q1 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{TVP coefficient breaks}} \\
+Coefficients tested & 11 & 11 & 11 & 11 \\
+Significant breaks  & 11/11 & 11/11 & 11/11 & 11/11 \\
+Earliest break      & 1997Q4 & 1996Q4 & 2004Q1 & 2002Q1 \\
+Latest break        & 2020Q1 & 2012Q1 & 2020Q1 & 2020Q1 \\
+Modal break era     & 2008--10 & 2008--10 & 2008--10 & 2020 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. All TVP coefficient $p$-values $< 10^{-10}$. \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance: Expected Changes}
+% -----------------------------------------------------------------------------
+
+% === EXPECTED CHANGE SHAP TABLES ===
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance (top 10 features): short-horizon expected change targets.}\label{tab:oa_shap_ec_short}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1-Year EC} & & \multicolumn{2}{c}{SPF 1-Year EC} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & Retail sales(YoY) & 0.343 & & Retail sales(YoY) & 0.871 \\
+2   & CPI headline (12m MA) & 0.299 & & CPI headline(YoY) & 0.675 \\
+3   & Nonfarm payrolls(MoM) (L1Q) & 0.273 & & Personal income(YoY) (L1Q) & 0.654 \\
+4   & Personal income(YoY) (L1Q) & 0.270 & & Policy uncert.\ vol. & 0.638 \\
+5   & Policy uncert.\ vol. & 0.257 & & CPI headline (12m MA) & 0.602 \\
+6   & CPI shelter(YoY) (L4Q) & 0.215 & & Nonfarm payrolls(MoM) (L1Q) & 0.530 \\
+7   & real Fed funds (L4Q) & 0.214 & & Fed funds(QoQ) & 0.529 \\
+8   & Avg.\ hourly earnings(YoY) (L4Q) & 0.205 & & CPI shelter(YoY) (L4Q) & 0.518 \\
+9   & Gas price(QoQ) (L1Q) & 0.205 & & CPI headline(YoY) (L1Q) & 0.509 \\
+10   & Mortgage rate (L4Q) & 0.192 & & real Fed funds (L4Q) & 0.492 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} EC = expected change (survey median minus current realized inflation). \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance (top 10 features): long-horizon expected change targets.}\label{tab:oa_shap_ec_long}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 5-Year EC} & & \multicolumn{2}{c}{SPF 10-Year EC} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & CPI headline (12m MA) & 0.269 & & Retail sales(YoY) & 0.689 \\
+2   & CPI headline(YoY) (L1Q) & 0.158 & & Personal income(YoY) (L1Q) & 0.523 \\
+3   & Policy uncert.\ (L4Q) & 0.146 & & Policy uncert.\ vol. & 0.429 \\
+4   & Retail sales(YoY) & 0.143 & & CPI shelter(YoY) (L4Q) & 0.428 \\
+5   & Personal income(YoY) (L1Q) & 0.122 & & VIX (12m MA) & 0.402 \\
+6   & Mortgage rate (L4Q) & 0.104 & & CPI headline(YoY) & 0.400 \\
+7   & CPI shelter(YoY) (L4Q) & 0.097 & & Fed funds(QoQ) & 0.392 \\
+8   & CPI energy(YoY) & 0.090 & & real Fed funds (L4Q) & 0.389 \\
+9   & Avg.\ hourly earnings(YoY) (L4Q) & 0.089 & & CPI headline (12m MA) & 0.387 \\
+10   & VIX (12m MA) & 0.089 & & Avg.\ hourly earnings(YoY) (L4Q) & 0.385 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} EC = expected change. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+% === EXPECTED CHANGE PERMUTATION TABLES ===
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus permutation importance (top features): expected change targets.}\label{tab:oa_perm_ec}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1-Year EC} & & \multicolumn{2}{c}{SPF 1-Year EC} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & Importance & & Feature & Importance \\
+\midrule
+1  & Real wage growth (L1Q) & 0.02845 & & CPI headline(YoY) & 0.56079 \\
+2  & Policy uncert.\ (L4Q) & 0.01986 & & CPI headline (12m MA) & 0.17822 \\
+3  & Gas price(QoQ) (L1Q) & 0.01638 & & CPI headline(YoY) (L1Q) & 0.14350 \\
+4  & PCE headline(YoY) (L1Q) & 0.00757 & & Policy uncert.\ (L4Q) & 0.07136 \\
+5  & CPI headline(YoY) (L1Q) & 0.00633 & & Real wage growth (L1Q) & 0.02042 \\
+6  & CPI vehicles(YoY) & 0.00615 & & --- & --- \\
+7  & Dollar index(YoY) & 0.00476 & & --- & --- \\
+8  & CPI headline z-score & 0.00449 & & --- & --- \\
+9  & Gas price(YoY) & 0.00316 & & --- & --- \\
+10  & Oil WTI(YoY) & 0.00303 & & --- & --- \\
+\addlinespace
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 5-Year EC} & & \multicolumn{2}{c}{SPF 10-Year EC} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & Importance & & Feature & Importance \\
+\midrule
+1  & CPI headline(YoY) (L1Q) & 0.16235 & & CPI headline(YoY) & 0.25255 \\
+2  & Policy uncert.\ (L4Q) & 0.03732 & & CPI headline (12m MA) & 0.08472 \\
+3  & --- & --- & & CPI headline(YoY) (L1Q) & 0.05121 \\
+4  & --- & --- & & Policy uncert.\ (L4Q) & 0.04208 \\
+5  & --- & --- & & Real wage growth & 0.02346 \\
+6  & --- & --- & & Gas price(YoY) & 0.02135 \\
+7  & --- & --- & & PPI commodities(YoY) & 0.02130 \\
+8  & --- & --- & & Case-Shiller(YoY) & 0.01525 \\
+9  & --- & --- & & Oil WTI z-score & 0.01108 \\
+10  & --- & --- & & CPI headline-core spread & 0.01052 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean decrease in negative RMSE from 10 random permutations, averaged across top 3 models per target. --- indicates fewer features with positive importance. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+\newpage
+
+% =============================================================================
+\section{Section 4: Forecast Accuracy}
+% =============================================================================
+
+Twelve targets are organized into three groups: forecast errors, revisions, and expected change errors, each for four survey--horizon pairs.
+
+% -----------------------------------------------------------------------------
+\subsection{Full Model Rankings}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: forecast error targets.}\label{tab:oa_rankings_errors}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & \textbf{1.356} & \textbf{0.245} & \textbf{0.915} & \textbf{0.267} \\
+LLT & 1.825 & 0.296 & 1.279 & 0.268 \\
+UCM & 1.817 & 0.286 & 1.283 & 0.269 \\
+Markov Switch. & 2.029 & 1.733 & 2.163 & 0.784 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 2.040 & 1.757 & 2.461 & 1.641 \\
+Rolling ENet & 2.394 & 1.800 & 2.381 & 1.071 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 1.755 & 1.603 & 1.993 & 1.002 \\
+Lasso & 1.968 & 1.649 & 2.308 & 0.744 \\
+Elastic Net & 1.968 & 1.655 & 2.308 & 0.779 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 1.984 & 1.561 & 1.998 & 0.624 \\
+XGBoost & 1.727 & 1.701 & 1.947 & 0.668 \\
+LightGBM & 1.827 & 1.734 & 2.175 & 0.621 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.736 & 1.642 & 2.245 & 0.753 \\
+GPR Mat\'ern 2.5 & 1.797 & 1.641 & 2.287 & 0.756 \\
+GPR RQ & 1.788 & 1.649 & 2.216 & 0.758 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 2.865 & 2.374 & 2.958 & 1.604 \\
+Hist.\ Mean & 1.968 & 1.649 & 2.308 & 0.891 \\
+AR(1) & 1.976 & 1.669 & 2.311 & 1.121 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: forecast revision targets.}\label{tab:oa_rankings_revisions}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.626 & 0.179 & 0.180 & 0.199 \\
+LLT & 0.659 & 0.182 & \textbf{0.171} & 0.195 \\
+UCM & 0.661 & 0.182 & 0.175 & 0.196 \\
+Markov Switch. & 1.217 & --- & 0.243 & 0.687 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 0.776 & 0.457 & 0.346 & 0.221 \\
+Rolling ENet & 0.357 & \textbf{0.158} & 0.181 & 0.190 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.411 & 0.168 & 0.177 & \textbf{0.175} \\
+Lasso & 0.357 & 0.159 & 0.180 & 0.188 \\
+Elastic Net & 0.357 & 0.159 & 0.180 & 0.185 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.376 & 0.163 & 0.182 & 0.182 \\
+XGBoost & 0.613 & 0.203 & 0.198 & 0.176 \\
+LightGBM & 0.476 & 0.172 & 0.181 & 0.186 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.667 & 0.159 & 0.191 & 0.188 \\
+GPR Mat\'ern 2.5 & 0.683 & 0.159 & 0.191 & 0.202 \\
+GPR RQ & 0.685 & 0.159 & 0.180 & 0.178 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.409 & \textbf{0.158} & 0.239 & 0.270 \\
+Hist.\ Mean & 0.357 & 0.159 & 0.191 & 0.191 \\
+AR(1) & \textbf{0.356} & 0.159 & 0.191 & 0.191 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: expected change error targets.}\label{tab:oa_rankings_ec_errors}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 1.550 & 1.766 & 2.116 & \textbf{1.812} \\
+LLT & \textbf{1.521} & \textbf{1.354} & 1.905 & 1.837 \\
+UCM & \textbf{1.521} & \textbf{1.354} & \textbf{1.284} & 3.433 \\
+Markov Switch. & 2.480 & 2.804 & 3.236 & 3.010 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 2.202 & 2.551 & 4.004 & 3.387 \\
+Rolling ENet & 2.502 & 3.287 & 7.771 & 3.130 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 2.371 & 2.826 & 2.803 & 3.266 \\
+Lasso & 2.376 & 2.815 & 2.814 & 3.202 \\
+Elastic Net & 2.310 & 2.815 & 2.804 & 3.132 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 2.578 & 2.784 & 2.761 & 3.187 \\
+XGBoost & 3.423 & 2.779 & 3.281 & 3.280 \\
+LightGBM & 3.064 & 2.619 & 3.274 & 3.055 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 2.785 & 2.649 & 3.200 & 3.016 \\
+GPR Mat\'ern 2.5 & 2.647 & 2.645 & 3.225 & 3.010 \\
+GPR RQ & 3.086 & 2.714 & 3.610 & 3.015 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 4.495 & 3.101 & 4.613 & 2.728 \\
+Hist.\ Mean & 2.376 & 2.815 & 2.814 & 3.202 \\
+AR(1) & 2.363 & 2.824 & 2.805 & 3.193 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Expected change error = survey expected change minus realized change. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Model Confidence Sets}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: forecast error targets.}\label{tab:oa_mcs_errors}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+LLT & 1.000$^{*}$ & 0.228$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+UCM & 1.000$^{*}$ & 1.000$^{*}$ & 0.171$^{*}$ & 0.968$^{*}$ \\
+Markov Switch. & 1.000$^{*}$ & --- & 0.027 & --- \\
+TVP & 1.000$^{*}$ & --- & 0.022 & --- \\
+Rolling ENet & 0.197$^{*}$ & --- & 0.020 & --- \\
+Ridge & 1.000$^{*}$ & --- & 0.052 & 0.001 \\
+Lasso & 1.000$^{*}$ & --- & 0.025 & --- \\
+Elastic Net & 1.000$^{*}$ & --- & 0.030 & --- \\
+Random Forest & 1.000$^{*}$ & --- & 0.084 & --- \\
+XGBoost & 1.000$^{*}$ & --- & 0.059 & --- \\
+LightGBM & 1.000$^{*}$ & --- & 0.045 & --- \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & --- & 0.029 & --- \\
+GPR Mat\'ern 2.5 & 1.000$^{*}$ & --- & 0.023 & --- \\
+GPR RQ & 1.000$^{*}$ & --- & 0.028 & --- \\
+Random Walk & 0.044 & --- & 0.005 & --- \\
+Hist.\ Mean & 1.000$^{*}$ & --- & 0.029 & --- \\
+AR(1) & 1.000$^{*}$ & --- & 0.033 & --- \\
+\addlinespace
+\textbf{MCS Size} & \textbf{17} & \textbf{3} & \textbf{3} & \textbf{3} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: expected change error targets.}\label{tab:oa_mcs_ec_errors}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS & 0.829$^{*}$ & 0.031 & 0.044 & 1.000$^{*}$ \\
+LLT & 1.000$^{*}$ & 1.000$^{*}$ & 0.100$^{*}$ & 0.808$^{*}$ \\
+UCM & 1.000$^{*}$ & 0.004 & 1.000$^{*}$ & 0.019 \\
+Markov Switch. & 0.045 & 0.018 & 0.012 & 0.039 \\
+TVP & 0.035 & 0.021 & 0.002 & 0.016 \\
+Rolling ENet & 0.054 & 0.004 & --- & 0.024 \\
+Ridge & 0.081 & 0.020 & 0.022 & 0.015 \\
+Lasso & 0.092 & 0.016 & 0.029 & 0.015 \\
+Elastic Net & 0.053 & 0.012 & 0.031 & 0.027 \\
+Random Forest & 0.038 & 0.008 & 0.032 & 0.014 \\
+XGBoost & 0.008 & 0.022 & 0.032 & 0.009 \\
+LightGBM & 0.011 & 0.020 & 0.014 & 0.025 \\
+GPR Mat\'ern 1.5 & 0.034 & 0.017 & 0.003 & 0.032 \\
+GPR Mat\'ern 2.5 & 0.028 & 0.017 & 0.013 & 0.019 \\
+GPR RQ & 0.005 & 0.014 & 0.006 & 0.043 \\
+Random Walk & --- & 0.007 & --- & 0.058 \\
+Hist.\ Mean & 0.076 & 0.005 & 0.028 & 0.022 \\
+AR(1) & 0.085 & 0.013 & 0.021 & 0.019 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{3} & \textbf{1} & \textbf{2} & \textbf{2} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: forecast revision targets.}\label{tab:oa_mcs_revisions}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS & 0.044 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+LLT & 0.043 & 0.302$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+UCM & 0.039 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Markov Switch. & --- & --- & 0.083 & 0.006 \\
+TVP & 0.014 & 0.024 & 0.023 & 0.513$^{*}$ \\
+Rolling ENet & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Ridge & 0.351$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Lasso & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Elastic Net & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Random Forest & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+XGBoost & 0.006 & 0.041 & 0.237$^{*}$ & 1.000$^{*}$ \\
+LightGBM & 0.045 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 1.5 & 0.041 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 2.5 & 0.076 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR RQ & 0.073 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Random Walk & 1.000$^{*}$ & 1.000$^{*}$ & 0.004 & 0.078 \\
+Hist.\ Mean & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+\addlinespace
+\textbf{MCS Size} & \textbf{8} & \textbf{15} & \textbf{15} & \textbf{16} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance (top 10 features): short-horizon error targets.}\label{tab:oa_shap_errors_1yr}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1-Year Error} & & \multicolumn{2}{c}{SPF 1-Year Error} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & Oil WTI                        & 0.318 & & Retail sales(YoY)              & 0.683 \\
+2   & Policy uncert. vol.            & 0.271 & & Personal income(YoY) (L1Q)     & 0.634 \\
+3   & Retail sales(YoY)              & 0.204 & & Nonfarm payrolls(MoM) (L1Q)    & 0.626 \\
+4   & M2(YoY)                        & 0.194 & & Policy uncert. vol.            & 0.574 \\
+5   & Avg.\ hourly earnings(YoY)     & 0.145 & & Case-Shiller(YoY) (L4Q)        & 0.467 \\
+6   & Policy uncert. (12m MA)        & 0.141 & & Unemployment gap (4Q MA)       & 0.456 \\
+7   & Personal income(YoY) (L1Q)     & 0.141 & & CPI energy(YoY)                & 0.451 \\
+8   & Unemployment gap (4Q MA)       & 0.134 & & CPI shelter(YoY) (L4Q)         & 0.441 \\
+9   & Nonfarm payrolls(MoM) (L1Q)    & 0.133 & & Fed funds(QoQ)                 & 0.439 \\
+10  & Mortgage rate (L4Q)            & 0.133 & & Avg.\ hourly earnings(YoY) (L4Q) & 0.437 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance (top 10 features): long-horizon error targets.}\label{tab:oa_shap_errors_long}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 5-Year Error} & & \multicolumn{2}{c}{SPF 10-Year Error} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & Unemployment rate (L4Q)        & 3.848 & & Import prices(YoY) (L4Q)       & 1.585 \\
+2   & Unemployment rate (L1Q)        & 3.816 & & High-yield spread (L1Q)        & 1.168 \\
+3   & VIX (12m MA)                   & 3.626 & & Oil WTI vol.                   & 1.163 \\
+4   & Gas price(QoQ) (L4Q)           & 3.548 & & PCE vs.\ target (L4Q)          & 1.145 \\
+5   & Potential GDP(YoY)             & 3.201 & & Real 10Y                       & 1.115 \\
+6   & VIX (L1Q)                      & 3.144 & & Initial claims (L4Q)           & 1.114 \\
+7   & CPI vehicles(YoY) (L4Q)        & 3.064 & & High-yield spread (L4Q)        & 1.019 \\
+8   & PCE vs.\ target (L1Q)          & 2.973 & & CPI headline z-score           & 1.000 \\
+9   & Real wage growth (L4Q)         & 2.966 & & Ind.\ production(YoY) (L4Q)    & 0.997 \\
+10  & Policy uncert. (L4Q)           & 2.886 & & BAA yield (L4Q)                & 0.963 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Factor Sufficiency}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Factor sufficiency by model: forecast error targets.}\label{tab:oa_factor_errors}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & \textbf{2.571} & \textbf{10.534} & \textbf{3.435} & \textbf{8.117} \\
+LLT & 1.803 & \textbf{12.812} & \textbf{2.874} & \textbf{7.378} \\
+UCM & \textbf{5.469} & \textbf{13.136} & \textbf{5.488} & \textbf{9.317} \\
+Markov Switch. & \textbf{2.505} & 1.208 & 1.287 & 1.147 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 1.514 & 1.177 & 1.422 & 0.752$^{*}$ \\
+Rolling ENet & 0.936$^{*}$ & 0.935$^{*}$ & 0.971$^{*}$ & 0.727$^{*}$ \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 1.179 & 0.950$^{*}$ & 1.120 & 0.888$^{*}$ \\
+Lasso & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.198 \\
+Elastic Net & 0.998$^{*}$ & 0.996$^{*}$ & 1.000$^{*}$ & 1.144 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 1.090$^{*}$ & 0.946$^{*}$ & 1.131 & 1.161 \\
+XGBoost & 1.458 & 0.937$^{*}$ & 1.090$^{*}$ & 1.225 \\
+LightGBM & 1.190 & 0.847$^{*}$ & 1.061$^{*}$ & 1.313 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.189 & 0.894$^{*}$ & 1.050$^{*}$ & 1.063$^{*}$ \\
+GPR Mat\'ern 2.5 & 1.161 & 0.898$^{*}$ & 1.037$^{*}$ & 1.045$^{*}$ \\
+GPR RQ & 1.188 & 0.897$^{*}$ & 1.079$^{*}$ & 1.020$^{*}$ \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Hist.\ Mean & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+\addlinespace
+\midrule
+\textbf{Sufficient} & \textbf{7/18} & \textbf{13/18} & \textbf{11/18} & \textbf{9/18} \\
+\textbf{Mean Ratio} & \textbf{1.57} & \textbf{2.84} & \textbf{1.56} & \textbf{2.25} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Factor\_Pipeline/factor\_sufficiency\_\{target\}.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Dynamics}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Distributed lag half-lives: forecast error targets.}\label{tab:oa_halflives_errors}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\textbf{Target half-life (Q)} & \textbf{1.76} & \textbf{46.05} & \textbf{2.42} & \textbf{11.55} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the lag at which the cumulative distributed lag coefficient reaches 50\% of its long-run total. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Structural Breaks}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break tests: forecast error targets.}\label{tab:oa_breaks_errors}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{Bai-Perron mean breaks}} \\
+Number of breaks & 1 & 1 & 1 & 1 \\
+Break date & 2007Q4 & 2010Q1 & 2020Q1 & 2011Q4 \\
+Sup-$F$ statistic & 35.30 & 193.35 & 35.35 & 73.60 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Variance break (CUSUM-of-squares)}} \\
+Test statistic & 7.38 & 7.62 & 8.51 & 1.71 \\
+$p$-value & $<$0.001 & $<$0.001 & $<$0.001 & 0.0057 \\
+Break date & 2020Q1 & 2020Q1 & 2020Q1 & 2002Q2 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{TVP coefficient breaks}} \\
+Significant breaks & 11/11 & 10/11 & 11/11 & 11/11 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break tests: forecast revision targets.}\label{tab:oa_breaks_revisions}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{Bai-Perron mean breaks}} \\
+Number of breaks & 1 & 0 & 0 & 1 \\
+Break date & 2009Q3 & --- & --- & 2009Q1 \\
+Sup-$F$ statistic & 14.09 & 6.97 & 7.25 & 12.50 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Variance break (CUSUM-of-squares)}} \\
+Test statistic & 6.76 & 6.66 & 5.56 & 9.17 \\
+$p$-value & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 \\
+Break date & 2020Q1 & 2020Q1 & 2020Q1 & 2020Q1 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{TVP coefficient breaks}} \\
+Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+
+\newpage
+
+% =============================================================================
+\section{Section 5: The Rationality Gap}
+% =============================================================================
+
+Sixteen targets span four categories: Oracle gaps, PC-BMA gaps, BVAR gaps (four survey targets each), and four expected change gap targets.
+
+% -----------------------------------------------------------------------------
+\subsection{Full Model Rankings}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: Oracle gap targets.}\label{tab:oa_rankings_oracle}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & \textbf{0.942} & \textbf{1.189} & 1.000 & 0.595 \\
+LLT & 1.050 & 1.266 & \textbf{0.917} & 0.537 \\
+UCM & 1.050 & 2.746 & 1.021 & \textbf{0.535} \\
+Markov Switch. & 1.904 & 3.337 & 2.662 & 0.857 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 1.806 & 3.770 & 2.615 & 4.403 \\
+Rolling ENet & 2.045 & 3.173 & 2.241 & 6.248 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 1.499 & 3.185 & 4.639 & 1.901 \\
+Lasso & 1.665 & 3.132 & 2.201 & 2.653 \\
+Elastic Net & 1.399 & 3.131 & 2.201 & 2.363 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 1.994 & 3.304 & 2.134 & 2.549 \\
+XGBoost & 2.175 & 2.952 & 2.157 & 3.041 \\
+LightGBM & 1.811 & 3.456 & 2.322 & 1.421 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.766 & 3.078 & 2.237 & 1.663 \\
+GPR Mat\'ern 2.5 & 1.738 & 3.092 & 2.234 & 1.597 \\
+GPR RQ & 1.720 & 3.094 & 2.348 & 1.672 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 3.001 & 3.416 & 3.197 & 1.423 \\
+Hist.\ Mean & 1.665 & 3.132 & 2.201 & 1.419 \\
+AR(1) & 1.635 & 3.140 & 2.179 & 1.424 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Gap = survey expectation minus ML Oracle forecast. See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: PC-BMA gap targets.}\label{tab:oa_rankings_pcbma}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.490 & \textbf{0.366} & \textbf{0.277} & 1.030 \\
+LLT & \textbf{0.485} & 0.440 & 0.295 & 0.958 \\
+UCM & 0.499 & 0.411 & 0.338 & \textbf{0.955} \\
+Markov Switch. & 1.005 & 1.666 & 1.098 & 2.147 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 1.643 & 1.065 & 0.424 & 2.010 \\
+Rolling ENet & 0.818 & 5.771 & 0.975 & 4.982 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.860 & 0.978 & 0.514 & 2.813 \\
+Lasso & 1.656 & 1.003 & 0.446 & 3.003 \\
+Elastic Net & 1.565 & 1.001 & 0.446 & 2.747 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.982 & 0.765 & 0.515 & 2.007 \\
+XGBoost & 0.926 & 0.661 & 0.777 & 2.057 \\
+LightGBM & 0.940 & 0.598 & 0.621 & 2.106 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.032 & 1.102 & 0.417 & 2.943 \\
+GPR Mat\'ern 2.5 & 0.954 & 1.129 & 0.467 & 2.750 \\
+GPR RQ & 1.384 & 1.149 & 0.607 & 2.865 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.975 & 0.977 & 0.732 & 1.989 \\
+Hist.\ Mean & 0.939 & 0.568 & 0.446 & 1.846 \\
+AR(1) & 0.904 & 0.960 & 0.468 & 2.034 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Gap = survey expectation minus PC-BMA forecast. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: BVAR gap targets.}\label{tab:oa_rankings_bvar}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 1.106 & \textbf{0.231} & 0.795 & \textbf{0.275} \\
+LLT & 1.710 & 0.250 & 0.788 & 0.348 \\
+UCM & 1.488 & 0.251 & 0.810 & 0.395 \\
+Markov Switch. & \textbf{0.877} & 0.252 & 1.118 & 0.503 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 1.011 & 0.949 & 0.756 & 0.342 \\
+Rolling ENet & 0.901 & 0.270 & 0.698 & 0.354 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.962 & 0.295 & 0.700 & 0.817 \\
+Lasso & 0.918 & 0.259 & 0.843 & 1.214 \\
+Elastic Net & 0.918 & 0.257 & 0.839 & 0.664 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.903 & 0.362 & 0.665 & 0.442 \\
+XGBoost & 0.967 & 0.371 & 0.662 & 0.616 \\
+LightGBM & 0.950 & 0.301 & 0.657 & 0.411 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.926 & 0.271 & 0.686 & 0.359 \\
+GPR Mat\'ern 2.5 & 0.928 & 0.262 & 0.655 & 0.316 \\
+GPR RQ & 0.960 & 0.237 & 0.681 & 0.359 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.949 & 0.263 & 0.746 & 0.403 \\
+Hist.\ Mean & 0.918 & 0.379 & 0.656 & 0.564 \\
+AR(1) & 0.917 & 0.361 & \textbf{0.651} & 0.425 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Gap = survey expectation minus BVAR forecast. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: expected change gap targets.}\label{tab:oa_rankings_ec_gaps}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 1.435 & \textbf{1.997} & 1.558 & 1.737 \\
+LLT & 1.327 & 2.184 & 1.331 & \textbf{1.589} \\
+UCM & \textbf{1.115} & 5.798 & \textbf{1.297} & 1.735 \\
+Markov Switch. & 2.911 & 5.977 & 3.744 & 3.139 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 3.845 & 9.020 & 3.249 & 5.314 \\
+Rolling ENet & 10.312 & 6.403 & 8.697 & 6.597 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 4.182 & 6.538 & 5.367 & 5.423 \\
+Lasso & 5.288 & 6.056 & 8.434 & 5.552 \\
+Elastic Net & 4.192 & 6.097 & 8.040 & 7.004 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 3.603 & 5.900 & 3.223 & 5.342 \\
+XGBoost & 3.804 & 6.184 & 3.570 & 5.255 \\
+LightGBM & 3.206 & 6.049 & 3.507 & 5.784 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 3.435 & 6.069 & 3.072 & 4.986 \\
+GPR Mat\'ern 2.5 & 3.197 & 5.964 & 2.958 & 4.648 \\
+GPR RQ & 3.821 & 6.165 & 3.469 & 5.009 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 4.850 & 7.445 & 5.031 & 5.346 \\
+Hist.\ Mean & 2.782 & 5.693 & 3.257 & 4.359 \\
+AR(1) & 2.760 & 5.814 & 3.250 & 4.428 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Gap = survey expected change minus Oracle expected change. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Model Confidence Sets}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: Oracle gap targets.}\label{tab:oa_mcs_oracle}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.329$^{*}$ \\
+LLT & 0.018 & 0.153$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+UCM & 0.012 & 0.003 & 0.632$^{*}$ & 1.000$^{*}$ \\
+Markov Switch. & 0.021 & --- & 0.022 & 0.013 \\
+TVP & 0.009 & --- & 0.007 & --- \\
+Rolling ENet & 0.008 & --- & 0.012 & --- \\
+Ridge & 0.026 & --- & 0.007 & --- \\
+Lasso & 0.024 & --- & 0.019 & 0.002 \\
+Elastic Net & 0.056 & --- & 0.027 & 0.001 \\
+Random Forest & 0.005 & --- & 0.036 & 0.001 \\
+XGBoost & 0.003 & --- & 0.026 & --- \\
+LightGBM & 0.009 & --- & 0.018 & 0.010 \\
+GPR Mat\'ern 1.5 & 0.019 & --- & 0.019 & --- \\
+GPR Mat\'ern 2.5 & 0.016 & --- & 0.015 & 0.002 \\
+GPR RQ & 0.024 & --- & 0.029 & --- \\
+Random Walk & --- & --- & 0.001 & 0.010 \\
+Hist.\ Mean & 0.036 & --- & 0.018 & 0.012 \\
+AR(1) & 0.043 & 0.001 & 0.027 & 0.009 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{3} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: BVAR gap targets.}\label{tab:oa_mcs_bvar}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS & 0.187$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+LLT & 0.077 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+UCM & 0.060 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Markov Switch. & 1.000$^{*}$ & 1.000$^{*}$ & 0.023 & 0.070 \\
+TVP & 1.000$^{*}$ & --- & 1.000$^{*}$ & 1.000$^{*}$ \\
+Rolling ENet & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Ridge & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.007 \\
+Lasso & 1.000$^{*}$ & 1.000$^{*}$ & 0.308$^{*}$ & --- \\
+Elastic Net & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.022 \\
+Random Forest & 1.000$^{*}$ & 0.012 & 1.000$^{*}$ & 0.141$^{*}$ \\
+XGBoost & 1.000$^{*}$ & 0.010 & 1.000$^{*}$ & 0.033 \\
+LightGBM & 1.000$^{*}$ & 0.227$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 2.5 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR RQ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Random Walk & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Hist.\ Mean & 1.000$^{*}$ & 0.003 & 1.000$^{*}$ & 0.013 \\
+AR(1) & 1.000$^{*}$ & 0.011 & 1.000$^{*}$ & 1.000$^{*}$ \\
+\addlinespace
+\textbf{MCS Size} & \textbf{16} & \textbf{13} & \textbf{17} & \textbf{12} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: PC-BMA gap targets.}\label{tab:oa_mcs_pcbma}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+BSTS & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.425$^{*}$ \\
+LLT & 1.000$^{*}$ & 0.201$^{*}$ & 0.336$^{*}$ & 1.000$^{*}$ \\
+UCM & 0.857$^{*}$ & 1.000$^{*}$ & 0.074 & 1.000$^{*}$ \\
+Markov Switch. & 0.015 & --- & 0.003 & 0.001 \\
+TVP & 0.004 & --- & 0.066 & 0.003 \\
+Rolling ENet & 0.046 & --- & 0.022 & --- \\
+Ridge & 0.031 & --- & 0.006 & --- \\
+Lasso & 0.006 & --- & 0.028 & --- \\
+Elastic Net & 0.002 & --- & 0.025 & --- \\
+Random Forest & 0.026 & --- & 0.017 & 0.002 \\
+XGBoost & 0.026 & 0.012 & 0.001 & 0.002 \\
+LightGBM & 0.039 & 0.014 & 0.004 & 0.001 \\
+GPR Mat\'ern 1.5 & 0.018 & --- & 0.015 & --- \\
+GPR Mat\'ern 2.5 & 0.025 & --- & 0.012 & --- \\
+GPR RQ & 0.004 & --- & 0.003 & --- \\
+Random Walk & 0.027 & --- & --- & 0.003 \\
+Hist.\ Mean & 0.033 & 0.004 & 0.033 & 0.011 \\
+AR(1) & 0.046 & --- & 0.025 & 0.003 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{3} & \textbf{3} & \textbf{2} & \textbf{3} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance: Oracle gap targets.}\label{tab:oa_shap_oracle}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1yr Oracle Gap} & & \multicolumn{2}{c}{SPF 1yr Oracle Gap} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & Retail sales(YoY)              & 0.341 & & Retail sales(YoY)              & 0.758 \\
+2   & Personal income(YoY) (L1Q)     & 0.239 & & Nonfarm payrolls(MoM) (L1Q)    & 0.687 \\
+3   & real Fed funds (L4Q)           & 0.215 & & Personal income(YoY) (L1Q)     & 0.611 \\
+4   & CPI energy(YoY) (L1Q)          & 0.214 & & Policy uncert. vol.            & 0.603 \\
+5   & Nonfarm payrolls(MoM) (L1Q)    & 0.202 & & CPI energy(YoY) (L1Q)          & 0.577 \\
+6   & Fed funds(QoQ)                 & 0.202 & & CPI vehicles(YoY)              & 0.569 \\
+7   & CPI shelter(YoY) (L4Q)         & 0.201 & & Avg.\ hourly earnings(YoY) (L4Q) & 0.468 \\
+8   & Mortgage rate (L4Q)            & 0.198 & & CPI shelter(YoY) (L4Q)         & 0.457 \\
+9   & Policy uncert. (12m MA)        & 0.195 & & Case-Shiller(YoY) (L4Q)        & 0.450 \\
+10  & VIX (12m MA)                   & 0.192 & & Oil WTI vol.                   & 0.430 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance: BVAR gap targets.}\label{tab:oa_shap_bvar}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1yr BVAR Gap} & & \multicolumn{2}{c}{SPF 1yr BVAR Gap} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & CPI food(YoY)                  & 0.044 & & Oil WTI (12m MA)               & 0.054 \\
+2   & Initial claims (L1Q)           & 0.018 & & Oil WTI                        & 0.021 \\
+3   & Avg.\ hourly earnings(YoY) (L4Q) & 0.017 & & Oil WTI (L1Q)                  & 0.019 \\
+4   & PPI commodities(YoY)           & 0.013 & & Nonfarm payrolls(MoM)          & 0.015 \\
+5   & Nonfarm payrolls(MoM)          & 0.010 & & Initial claims (L1Q)           & 0.013 \\
+6   & Real GDP vol 4q                & 0.010 & & CPI shelter(YoY)               & 0.001 \\
+7   & CPI shelter(YoY)               & 0.008 & & Real GDP (4Q MA)               & 0.000 \\
+8   & Treasury 2Y (L1Q)              & 0.008 & & NAIRU (L12Q)                   & 0.000 \\
+9   & Real wage growth               & 0.007 & & Leading index (L4Q)            & 0.000 \\
+10  & CPI core vol.                  & 0.007 & & Fed funds (L1Q)                & 0.000 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance: Long-horizon Oracle gap targets.}\label{tab:oa_shap_oracle_long}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 5yr Oracle Gap} & & \multicolumn{2}{c}{SPF 10yr Oracle Gap} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & Retail sales(YoY)              & 0.881 & & CPI energy(YoY)                & 0.646 \\
+2   & Personal income(YoY) (L1Q)     & 0.731 & & Retail sales(YoY)              & 0.556 \\
+3   & Mortgage rate (L4Q)            & 0.667 & & Policy uncert.\ vol.           & 0.521 \\
+4   & CPI shelter(YoY) (L4Q)        & 0.536 & & CPI headline--core spread      & 0.478 \\
+5   & Unemployment rate              & 0.524 & & Nonfarm payrolls(MoM) (L1Q)    & 0.403 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Long-horizon Oracle gaps shift toward structural variables. The Michigan 5-year gap loads on the unemployment rate and shelter CPI alongside demand variables, while the SPF 10-year gap loads on CPI energy, policy uncertainty, and the headline--core inflation spread. Top 3 models: BSTS, LLT, UCM for both targets. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Structural Breaks}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break tests: Oracle gap targets.}\label{tab:oa_breaks_oracle}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{Bai-Perron mean breaks}} \\
+Number of breaks & 1 & 1 & 1 & 1 \\
+Break date & 2009Q2 & 2016Q3 & 1998Q4 & 2011Q4 \\
+Sup-$F$ statistic & 45.25 & 138.80 & 23.76 & 140.05 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Variance break (CUSUM-of-squares)}} \\
+Test statistic & 9.25 & 8.41 & 6.07 & 8.89 \\
+$p$-value & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 \\
+Break date & 2020Q1 & 2020Q2 & 2020Q2 & 2020Q1 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{TVP coefficient breaks}} \\
+Significant breaks & 11/11 & 11/11 & 8/11 & 11/11 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above. \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break tests: BVAR gap targets.}\label{tab:oa_breaks_bvar}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{Bai-Perron mean breaks}} \\
+Number of breaks & 1 & 1 & 1 & 1 \\
+Break date & 2015Q1 & 2016Q4 & 1997Q4 & 1996Q4 \\
+Sup-$F$ statistic & 21.57 & 49.60 & 219.81 & 187.99 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Variance break (CUSUM-of-squares)}} \\
+Test statistic & 4.50 & 7.40 & 7.49 & 8.95 \\
+$p$-value & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 \\
+Break date & 2020Q1 & 2020Q1 & 2020Q1 & 2019Q3 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{TVP coefficient breaks}} \\
+Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Dynamics}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Target persistence and half-lives: rationality gap targets.}\label{tab:oa_dynamics_gaps}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\multicolumn{5}{l}{\textit{Oracle Gaps}} \\
+Persistence & 0.750 & 0.858 & 0.792 & 0.871 \\
+Half-life (Q) & 2.40 & 4.52 & 2.97 & 5.02 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{BVAR Gaps}} \\
+Persistence & 0.372 & 0.772 & 0.675 & 0.752 \\
+Half-life (Q) & 0.70 & 2.67 & 1.77 & 2.43 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{PC-BMA Gaps}} \\
+Persistence & 0.747 & 0.946 & 0.811 & 0.919 \\
+Half-life (Q) & 2.37 & 12.52 & 3.30 & 8.24 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Persistence is the AR(1) coefficient from BIC-selected autoregressive models (effective persistence for AR(2) where BIC selects lag order 2). Half-life is the number of quarters for the target to close half the distance to its long-run mean. PC-BMA gaps are the most persistent at every horizon, with Michigan 5-year reaching a half-life of 12.5 quarters. Oracle gaps are intermediate and BVAR gaps the least persistent, consistent with the benchmark hierarchy documented in the text. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Distributed lag half-lives (top features): Oracle gap targets.}\label{tab:oa_halflives_oracle_gaps}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Michigan 1yr & Michigan 5yr & SPF 1yr & SPF 10yr \\
+\midrule
+\textbf{Target half-life (Q)} & \textbf{2.40} & \textbf{4.52} & \textbf{2.97} & \textbf{5.02} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Feature-level half-lives (quarters)}} \\
+Feature 1 & Wages (L1Q): 1 & NAIRU: 6 & Wages: 2 & Real FF: 5 \\
+Feature 2 & Wages (L4Q): 3 & NAIRU (L1Q): 3 & Wages (L1Q): 5 & Real FF (L1Q): 5 \\
+Feature 3 & IP vol.: 0 & Unemp.: 2 & CPI core vol.: 7 & Real 10Y (L1Q): 6 \\
+Feature 4 & GDP vol.: 0 & NAIRU (L4Q): 5 & IP vol.: 0 & Real 10Y: 7 \\
+Feature 5 & CPI core vol.: 7 & Unemp.\ (L1Q): 3 & GDP vol.: 0 & Oil WTI: 4 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Feature-level half-lives computed from Ridge-regularized distributed lag models with up to 8 quarterly lags. Short-horizon gaps load on wages and volatility measures (immediate absorption), while long-horizon gaps load on structural labor market indicators (NAIRU, unemployment) and interest rates with 3--7 quarter memory. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+
+\newpage
+
+% =============================================================================
+\section{Section 6: Forecaster Disagreement}
+% =============================================================================
+
+This section covers nine targets: eight within-survey disagreement measures and one inter-survey expectation gap.
+
+% -----------------------------------------------------------------------------
+\subsection{Full Model Rankings}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: Michigan disagreement targets.}\label{tab:oa_rankings_mi_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & 1yr IQR & 1yr STD & 5yr IQR & 5yr STD \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.914 & \textbf{0.859} & \textbf{0.489} & 1.202 \\
+LLT & 0.979 & 1.037 & 0.620 & 1.050 \\
+UCM & \textbf{0.909} & 0.934 & 0.620 & \textbf{0.859} \\
+Markov Switch. & 5.314 & 2.533 & 3.133 & 3.018 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 2.005 & 2.932 & 1.224 & 2.993 \\
+Rolling ENet & 1.667 & 3.342 & 0.865 & 2.698 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 1.768 & 2.507 & 0.865 & 2.339 \\
+Lasso & 1.595 & 2.571 & 0.877 & 2.507 \\
+Elastic Net & 1.644 & 2.341 & 0.877 & 2.506 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 1.803 & 2.608 & 0.898 & 2.030 \\
+XGBoost & 1.692 & 2.836 & 0.817 & 2.132 \\
+LightGBM & 1.573 & 2.584 & 0.897 & 2.161 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.727 & 2.731 & 0.780 & 2.378 \\
+GPR Mat\'ern 2.5 & 1.747 & 2.756 & 0.783 & 2.417 \\
+GPR RQ & 1.728 & 2.718 & 0.789 & 2.440 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 2.230 & 3.507 & 1.236 & 2.947 \\
+Hist.\ Mean & 1.648 & 2.892 & 0.877 & 2.486 \\
+AR(1) & 1.664 & 2.900 & 0.869 & 2.494 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Disagreement = cross-sectional IQR or STD of individual Michigan Survey responses. See Conventions above. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: SPF disagreement targets.}\label{tab:oa_rankings_spf_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & 1yr IQR & 1yr STD & 10yr IQR & 10yr STD \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.177 & 0.241 & \textbf{0.073} & 0.102 \\
+LLT & 0.212 & \textbf{0.225} & 0.089 & 0.102 \\
+UCM & 0.212 & 0.256 & 0.090 & 0.109 \\
+Markov Switch. & 0.192 & 0.496 & 0.226 & 0.979 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 0.222 & 0.439 & 0.160 & 0.137 \\
+Rolling ENet & 0.654 & 0.285 & 0.172 & 0.194 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.203 & 0.247 & 0.160 & 0.167 \\
+Lasso & 0.174 & 0.258 & 0.225 & 0.213 \\
+Elastic Net & 0.179 & 0.254 & 0.193 & 0.211 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.164 & 0.291 & 0.166 & 0.172 \\
+XGBoost & \textbf{0.161} & 0.305 & 0.189 & 0.197 \\
+LightGBM & 0.179 & 0.280 & 0.154 & 0.153 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.173 & 0.250 & 0.156 & 0.201 \\
+GPR Mat\'ern 2.5 & 0.178 & 0.241 & 0.154 & 0.196 \\
+GPR RQ & 0.175 & 0.274 & 0.149 & 0.188 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.190 & 0.304 & 0.104 & \textbf{0.091} \\
+Hist.\ Mean & 0.183 & 0.274 & 0.191 & 0.213 \\
+AR(1) & 0.184 & 0.274 & 0.187 & 0.200 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Disagreement = cross-sectional IQR or STD of individual SPF responses. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: inter-survey expectation gap.}\label{tab:oa_rankings_inter}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lc@{}}
+\toprule
+Model & Michigan $-$ SPF \\
+\midrule
+\multicolumn{2}{l}{\textit{State-Space}} \\
+BSTS & 1.019 \\
+LLT & 1.462 \\
+UCM & 1.463 \\
+Markov Switch. & \textbf{0.553} \\
+\addlinespace
+\multicolumn{2}{l}{\textit{Time-Varying}} \\
+TVP & 0.620 \\
+Rolling ENet & 0.715 \\
+\addlinespace
+\multicolumn{2}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.655 \\
+Lasso & 0.648 \\
+Elastic Net & 0.616 \\
+\addlinespace
+\multicolumn{2}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.595 \\
+XGBoost & 0.644 \\
+LightGBM & 0.633 \\
+\addlinespace
+\multicolumn{2}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.780 \\
+GPR Mat\'ern 2.5 & 0.685 \\
+GPR RQ & 0.683 \\
+\addlinespace
+\multicolumn{2}{l}{\textit{Naive}} \\
+Random Walk & 0.627 \\
+Hist.\ Mean & 0.696 \\
+AR(1) & 0.669 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Gap = Michigan median minus SPF median at 1-year horizon. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Model Confidence Sets}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: Michigan disagreement targets.}\label{tab:oa_mcs_mi_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & 1yr IQR & 1yr STD & 5yr IQR & 5yr STD \\
+\midrule
+BSTS & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.029 \\
+LLT & 0.726$^{*}$ & 0.008 & 0.022 & 0.134$^{*}$ \\
+UCM & 1.000$^{*}$ & 0.065 & 0.018 & 1.000$^{*}$ \\
+Markov Switch. & --- & 0.001 & --- & 0.015 \\
+TVP & 0.003 & --- & 0.007 & 0.018 \\
+Rolling ENet & 0.028 & --- & --- & 0.023 \\
+Ridge & 0.022 & 0.001 & --- & 0.026 \\
+Lasso & 0.039 & --- & --- & 0.039 \\
+Elastic Net & 0.033 & --- & --- & 0.043 \\
+Random Forest & 0.011 & 0.001 & --- & 0.031 \\
+XGBoost & 0.022 & 0.001 & --- & 0.024 \\
+LightGBM & 0.023 & 0.001 & --- & 0.019 \\
+GPR Mat\'ern 1.5 & 0.015 & 0.003 & 0.003 & 0.019 \\
+GPR Mat\'ern 2.5 & 0.013 & --- & 0.001 & 0.025 \\
+GPR RQ & 0.012 & --- & 0.002 & 0.014 \\
+Random Walk & --- & --- & 0.009 & 0.015 \\
+Hist.\ Mean & 0.036 & --- & --- & 0.015 \\
+AR(1) & 0.032 & --- & --- & 0.020 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{3} & \textbf{1} & \textbf{1} & \textbf{2} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set membership and $p$-values: SPF disagreement targets.}\label{tab:oa_mcs_spf_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & 1yr IQR & 1yr STD & 10yr IQR & 10yr STD \\
+\midrule
+BSTS & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+LLT & 1.000$^{*}$ & 1.000$^{*}$ & 0.048 & 1.000$^{*}$ \\
+UCM & 1.000$^{*}$ & 1.000$^{*}$ & 0.056 & 0.246$^{*}$ \\
+Markov Switch. & 1.000$^{*}$ & 0.086 & --- & 0.007 \\
+TVP & 0.369$^{*}$ & 0.031 & --- & 0.047 \\
+Rolling ENet & 0.087 & 1.000$^{*}$ & --- & 0.015 \\
+Ridge & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.003 \\
+Lasso & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.003 \\
+Elastic Net & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.006 \\
+Random Forest & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.003 \\
+XGBoost & 1.000$^{*}$ & 0.337$^{*}$ & --- & 0.011 \\
+LightGBM & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.019 \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & 1.000$^{*}$ & 0.001 & 0.013 \\
+GPR Mat\'ern 2.5 & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.012 \\
+GPR RQ & 1.000$^{*}$ & 1.000$^{*}$ & --- & --- \\
+Random Walk & 1.000$^{*}$ & 1.000$^{*}$ & 0.026 & 1.000$^{*}$ \\
+Hist.\ Mean & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.001 \\
+AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.009 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{17} & \textbf{16} & \textbf{1} & \textbf{4} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance: Michigan disagreement targets.}\label{tab:oa_shap_mi_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{Michigan 1yr STD} & & \multicolumn{2}{c}{Michigan 5yr STD} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & Retail sales(YoY)              & 15.228 & & Retail sales(YoY)              & 47.951 \\
+2   & Nonfarm payrolls(MoM) (L1Q)    & 14.935 & & Nonfarm payrolls(MoM) (L1Q)    & 47.629 \\
+3   & Personal income(YoY) (L1Q)     & 13.738 & & Personal income(YoY) (L1Q)     & 44.008 \\
+4   & Policy uncert. vol.            & 13.008 & & Policy uncert. vol.            & 41.539 \\
+5   & Case-Shiller(YoY) (L4Q)        & 11.136 & & Case-Shiller(YoY) (L4Q)        & 35.064 \\
+6   & Mortgage rate (L4Q)            & 10.652 & & Mortgage rate (L4Q)            & 33.543 \\
+7   & real Fed funds (L4Q)           & 10.161 & & real Fed funds (L4Q)           & 31.996 \\
+8   & Unemployment gap (4Q MA)       & 9.692 & & Unemployment gap (4Q MA)       & 30.515 \\
+9   & CPI shelter(YoY) (L4Q)         & 9.620 & & CPI shelter(YoY) (L4Q)         & 30.289 \\
+10  & Avg.\ hourly earnings(YoY) (L4Q) & 9.592 & & Avg.\ hourly earnings(YoY) (L4Q) & 30.203 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance: SPF disagreement targets.}\label{tab:oa_shap_spf_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}clcclc@{}}
+\toprule
+Rank & \multicolumn{2}{c}{SPF 1yr IQR} & & \multicolumn{2}{c}{SPF 10yr IQR} \\
+\cmidrule{2-3} \cmidrule{5-6}
+ & Feature & $|\text{SHAP}|$ & & Feature & $|\text{SHAP}|$ \\
+\midrule
+1   & Case-Shiller(YoY)              & 0.013 & & Retail sales(YoY)              & 0.408 \\
+2   & CPI food(YoY)                  & 0.013 & & Nonfarm payrolls(MoM) (L1Q)    & 0.384 \\
+3   & Case-Shiller(YoY) (L1Q)        & 0.010 & & Personal income(YoY) (L1Q)     & 0.349 \\
+4   & PPI commodities(YoY) (L1Q)     & 0.007 & & Policy uncert. vol.            & 0.348 \\
+5   & Dollar index(YoY) (L4Q)        & 0.006 & & CPI vehicles(YoY)              & 0.318 \\
+6   & FHFA HPI(YoY)                  & 0.006 & & Unemployment gap (4Q MA)       & 0.276 \\
+7   & CPI headline core spread (L1Q) & 0.005 & & Avg.\ hourly earnings(YoY) (L4Q) & 0.263 \\
+8   & Unemployment gap               & 0.004 & & real Fed funds (L4Q)           & 0.260 \\
+9   & CPI core vol.                  & 0.004 & & Policy uncert. (12m MA)        & 0.259 \\
+10  & VIX                            & 0.003 & & CPI shelter(YoY) (L4Q)         & 0.258 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Structural Breaks}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break tests: Michigan disagreement targets.}\label{tab:oa_breaks_mi_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & 1yr IQR & 1yr STD & 5yr IQR & 5yr STD \\
+\midrule
+\multicolumn{5}{l}{\textit{Bai-Perron mean breaks}} \\
+Number of breaks & 1 & 1 & 1 & 1 \\
+Break date & 2020Q1 & 2020Q1 & 2013Q4 & 2020Q1 \\
+Sup-$F$ statistic & 36.70 & 28.81 & 40.11 & 35.10 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Variance break (CUSUM-of-squares)}} \\
+Test statistic & 6.47 & 9.10 & 7.57 & 8.13 \\
+$p$-value & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 \\
+Break date & 2021Q1 & 2020Q1 & 2020Q1 & 2020Q1 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{TVP coefficient breaks}} \\
+Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break tests: SPF disagreement targets.}\label{tab:oa_breaks_spf_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Test & 1yr IQR & 1yr STD & 10yr IQR & 10yr STD \\
+\midrule
+\multicolumn{5}{l}{\textit{Bai-Perron mean breaks}} \\
+Number of breaks & 1 & 1 & 1 & 1 \\
+Break date & 2010Q3 & 2013Q4 & 2012Q4 & 2012Q2 \\
+Sup-$F$ statistic & 20.19 & 42.20 & 75.83 & 93.46 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Variance break (CUSUM-of-squares)}} \\
+Test statistic & 6.22 & 8.75 & 8.76 & 8.05 \\
+$p$-value & $<$0.001 & $<$0.001 & $<$0.001 & $<$0.001 \\
+Break date & 2020Q1 & 2020Q1 & 2020Q1 & 2020Q1 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{TVP coefficient breaks}} \\
+Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Dynamics}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Target persistence and half-lives: disagreement targets.}\label{tab:oa_dynamics_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Target & Persistence & Half-life (Q) \\
+\midrule
+\multicolumn{3}{l}{\textit{Michigan}} \\
+1yr IQR & 0.815 & 3.39 \\
+1yr STD & 0.979 & 32.0 \\
+5yr IQR & 0.721 & 2.12 \\
+5yr STD & --- & --- \\
+\addlinespace
+\multicolumn{3}{l}{\textit{SPF}} \\
+1yr IQR & 0.521 & 1.06 \\
+1yr STD & 0.687 & 1.85 \\
+10yr IQR & 0.744 & 2.35 \\
+10yr STD & 0.844 & 4.10 \\
+\addlinespace
+\multicolumn{3}{l}{\textit{Inter-Survey}} \\
+Michigan $-$ SPF & 0.735 & 2.26 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Persistence is the AR(1) coefficient from BIC-selected autoregressive models. Michigan 5yr STD failed the persistence estimation due to insufficient residual variation. Michigan 1yr STD has a near-unit-root persistence (0.979), consistent with the body text finding that tails of the household distribution are stickier than the core. SPF 1yr IQR has the shortest half-life (1.06 quarters), reflecting the transient nature of short-horizon professional disagreement. --- indicates estimation failure. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Top feature distributed lag half-lives: disagreement targets.}\label{tab:oa_halflives_disag}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Michigan 1yr IQR & Michigan 5yr IQR & SPF 1yr IQR & SPF 10yr IQR \\
+\midrule
+\textbf{Target half-life (Q)} & \textbf{3.39} & \textbf{2.12} & \textbf{1.06} & \textbf{2.35} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Feature-level half-lives (quarters)}} \\
+Feature 1 & CPI core: 2 & CPI core: 3 & Unemp.\ z-score: 2 & BAA yield (L1Q): 3 \\
+Feature 2 & Wages: 1 & ECI: 3 & Sent.\ (12m MA): 0 & Unemp.: 0 \\
+Feature 3 & PCE vs.\ target: 4 & FF vol.: 1 & CPI vol.: 0 & U6: 0 \\
+Feature 4 & FF vol.: 0 & ECI (L1Q): 1 & Food CPI: 0 & Med.\ CPI (L4Q): 0 \\
+Feature 5 & Wages (L4Q): 2 & CPI core MA: 1 & Sent.\ z-score: 7 & NAIRU: 1 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Feature-level half-lives computed from Ridge-regularized distributed lag models with up to 8 quarterly lags. Michigan disagreement loads on inflation measures (CPI core, PCE) and wage dynamics. SPF short-horizon disagreement loads on sentiment and food prices (immediate absorption). SPF long-horizon disagreement loads on structural labor market indicators. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+
+\newpage
+
+% =============================================================================
+\section{Section 7: The Term Structure of Expectations and Disagreement}
+% =============================================================================
+
+The 56 targets in this section fall into three groups: 16 expectation slopes, 10 horizon-level disagreement measures, and 30 disagreement slopes.
+
+% -----------------------------------------------------------------------------
+\subsection{Full Model Rankings: Expectation Slopes}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: SPF nowcast expectation slopes.}\label{tab:oa_rankings_nc_slopes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & NC$-$1Q & NC$-$2Q & NC$-$1Y & NC$-$10Y \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.937 & 1.255 & 1.443 & \textbf{1.399} \\
+LLT & 0.942 & 1.516 & 1.757 & 1.843 \\
+UCM & 1.014 & 1.487 & 1.725 & 1.920 \\
+Markov Switch. & 1.326 & 1.577 & 1.731 & 1.516 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & \textbf{0.829} & \textbf{1.053} & \textbf{1.180} & 1.624 \\
+Rolling ENet & 1.202 & 1.479 & 1.639 & 1.757 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 1.154 & 1.431 & 1.530 & 1.621 \\
+Lasso & 1.072 & 1.409 & 1.593 & 1.661 \\
+Elastic Net & 1.074 & 1.424 & 1.582 & 1.657 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.926 & 1.160 & 1.392 & 1.509 \\
+XGBoost & 1.372 & 1.898 & 1.926 & 2.176 \\
+LightGBM & 1.069 & 1.287 & 1.407 & 1.517 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 1.016 & 1.357 & 1.494 & 1.624 \\
+GPR Mat\'ern 2.5 & 1.062 & 1.379 & 1.562 & 1.608 \\
+GPR RQ & 1.018 & 1.366 & 1.565 & 1.667 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 1.466 & 1.796 & 1.993 & 2.155 \\
+Hist.\ Mean & 1.203 & 1.480 & 1.633 & 1.709 \\
+AR(1) & 1.195 & 1.470 & 1.622 & 1.698 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Slope = consensus nowcast minus consensus at longer horizon. See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: interior expectation slopes.}\label{tab:oa_rankings_int_slopes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & 1Q$-$2Q & 1Q$-$10Y & 2Q$-$10Y & Mich 1Y$-$5Y \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.349 & \textbf{0.406} & \textbf{0.195} & 0.635 \\
+LLT & 0.437 & 0.553 & 0.243 & 0.720 \\
+UCM & 0.437 & 0.526 & 0.244 & 0.721 \\
+Markov Switch. & --- & 0.939 & 1.263 & 0.805 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 0.571 & 0.857 & 0.435 & 0.695 \\
+Rolling ENet & 0.380 & 0.675 & 0.338 & 0.700 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.344 & 0.633 & 0.376 & 0.676 \\
+Lasso & 0.372 & 0.767 & 0.406 & \textbf{0.595} \\
+Elastic Net & 0.372 & 0.675 & 0.378 & 0.678 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & \textbf{0.342} & 0.648 & 0.321 & 0.665 \\
+XGBoost & 0.587 & 0.951 & 0.350 & 0.725 \\
+LightGBM & 0.353 & 0.742 & 0.375 & 0.688 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.383 & 0.682 & 0.361 & 0.776 \\
+GPR Mat\'ern 2.5 & 0.385 & 0.676 & 0.357 & 0.787 \\
+GPR RQ & 0.389 & 0.699 & 0.356 & 0.768 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.397 & 0.806 & 0.469 & 0.817 \\
+Hist.\ Mean & 0.372 & 0.731 & 0.427 & 0.813 \\
+AR(1) & 0.371 & 0.729 & 0.427 & 0.801 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Representative subset of interior slopes. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Full Model Rankings: Horizon Disagreement}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: SPF horizon disagreement IQR.}\label{tab:oa_rankings_hd_iqr}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & CPI2 IQR & CPI3 IQR & CPI4 IQR & CPI5 IQR \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.769 & 0.407 & 0.264 & 0.211 \\
+LLT & 0.795 & \textbf{0.393} & 0.256 & 0.198 \\
+UCM & 0.825 & 0.406 & 0.256 & 0.198 \\
+Markov Switch. & 2.062 & 0.477 & 1.518 & 0.226 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 1.113 & 0.665 & 0.501 & 0.629 \\
+Rolling ENet & 0.736 & 0.524 & 0.312 & 0.223 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.709 & 0.492 & 0.257 & 0.214 \\
+Lasso & 0.713 & 0.463 & 0.291 & 0.181 \\
+Elastic Net & \textbf{0.706} & 0.454 & \textbf{0.246} & \textbf{0.169} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.773 & 0.488 & 0.279 & 0.217 \\
+XGBoost & 1.122 & 0.444 & 0.270 & 0.213 \\
+LightGBM & 0.750 & 0.463 & 0.255 & 0.228 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.784 & 0.558 & 0.262 & 0.244 \\
+GPR Mat\'ern 2.5 & 0.757 & 0.567 & 0.261 & 0.243 \\
+GPR RQ & 0.767 & 0.567 & 0.270 & 0.236 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.806 & 0.497 & 0.291 & 0.309 \\
+Hist.\ Mean & 0.759 & 0.509 & 0.293 & 0.252 \\
+AR(1) & 0.741 & 0.507 & 0.292 & 0.250 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 = SPF forecasts for nowcast through 3 quarters ahead. CPI1 omitted (degenerate). Notation follows the Conventions subsection. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: SPF horizon disagreement STD.}\label{tab:oa_rankings_hd_std}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & CPI2 STD & CPI3 STD & CPI4 STD & CPI5 STD \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.507 & \textbf{0.323} & \textbf{0.265} & 0.273 \\
+LLT & 0.480 & 0.324 & 0.269 & 0.302 \\
+UCM & 0.503 & \textbf{0.323} & 0.275 & 0.253 \\
+Markov Switch. & 0.624 & 1.840 & 0.339 & 0.286 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 0.784 & 0.501 & 0.338 & 0.407 \\
+Rolling ENet & 0.607 & 0.449 & 0.884 & 0.347 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.507 & 0.412 & 0.380 & 0.253 \\
+Lasso & \textbf{0.455} & 0.394 & 0.317 & 0.248 \\
+Elastic Net & 0.506 & 0.410 & 0.402 & \textbf{0.243} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.517 & 0.466 & 0.365 & 0.315 \\
+XGBoost & 0.749 & 0.397 & 0.365 & 0.282 \\
+LightGBM & 0.532 & 0.457 & 0.388 & 0.297 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.549 & 0.457 & 0.365 & 0.259 \\
+GPR Mat\'ern 2.5 & 0.550 & 0.456 & 0.363 & 0.305 \\
+GPR RQ & 0.551 & 0.450 & 0.362 & 0.276 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.521 & 0.486 & 0.385 & 0.358 \\
+Hist.\ Mean & 0.544 & 0.489 & 0.381 & 0.300 \\
+AR(1) & 0.535 & 0.487 & 0.380 & 0.303 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 = SPF forecasts for nowcast through 3 quarters ahead. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Full Model Rankings: Disagreement Slopes}
+% -----------------------------------------------------------------------------
+
+% === SECTION 7 DISAGREEMENT SLOPE TABLES ===
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: disagreement slope IQR, nowcast-based.}\label{tab:oa_rankings_ds_nc_iqr}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & NC$-$1Q & NC$-$2Q & NC$-$1Y & NC$-$10Y \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.826 & 0.737 & 0.744 & 0.779 \\
+LLT & 0.856 & 0.738 & --- & 0.788 \\
+UCM & 0.938 & 0.736 & --- & 0.788 \\
+Markov Switch. & 0.756 & 0.751 & 0.998 & 2.771 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 1.127 & 1.113 & 1.284 & 1.633 \\
+Rolling ENet & \textbf{0.669} & 0.663 & 0.711 & 0.736 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.758 & 0.708 & 0.716 & 0.707 \\
+Lasso & 0.677 & 0.684 & 0.730 & 0.720 \\
+Elastic Net & 0.679 & 0.684 & 0.730 & 0.714 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.695 & 0.685 & 0.703 & 0.744 \\
+XGBoost & 0.855 & 1.135 & 0.980 & 1.129 \\
+LightGBM & 0.685 & \textbf{0.638} & \textbf{0.668} & \textbf{0.702} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.755 & 0.685 & 0.708 & 0.735 \\
+GPR Mat\'ern 2.5 & 0.752 & 0.715 & 0.711 & 0.741 \\
+GPR RQ & 0.786 & 0.783 & 0.718 & 0.748 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.766 & 0.746 & 0.797 & 0.758 \\
+Hist.\ Mean & 0.676 & 0.684 & 0.730 & 0.810 \\
+AR(1) & 0.671 & 0.676 & 0.711 & 0.784 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Disagreement slope = IQR at shorter horizon minus IQR at longer horizon. See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: disagreement slope STD, nowcast-based.}\label{tab:oa_rankings_ds_nc_std}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & NC$-$1Q & NC$-$2Q & NC$-$1Y & NC$-$10Y \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.579 & 0.533 & 0.552 & 0.519 \\
+LLT & 0.596 & 0.642 & 0.508 & 0.526 \\
+UCM & 0.742 & 0.542 & 0.508 & 0.547 \\
+Markov Switch. & 1.347 & 0.869 & 1.573 & 1.595 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 0.734 & 0.752 & 0.748 & 0.656 \\
+Rolling ENet & 0.454 & \textbf{0.407} & 0.438 & 0.472 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.480 & 0.483 & 0.474 & \textbf{0.466} \\
+Lasso & 0.457 & 0.422 & 0.468 & 0.504 \\
+Elastic Net & 0.456 & 0.422 & 0.468 & 0.496 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.471 & 0.462 & 0.448 & 0.523 \\
+XGBoost & 0.601 & 0.649 & 0.748 & 0.589 \\
+LightGBM & 0.478 & 0.441 & 0.442 & 0.491 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.521 & 0.487 & \textbf{0.436} & 0.527 \\
+GPR Mat\'ern 2.5 & 0.526 & 0.495 & 0.466 & 0.533 \\
+GPR RQ & 0.532 & 0.544 & 0.464 & 0.546 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & \textbf{0.428} & 0.408 & 0.439 & 0.492 \\
+Hist.\ Mean & 0.433 & 0.422 & 0.468 & 0.605 \\
+AR(1) & 0.432 & 0.419 & 0.458 & 0.577 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Disagreement slope = STD at shorter horizon minus STD at longer horizon. \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: interior disagreement slope IQR.}\label{tab:oa_rankings_ds_int_iqr}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & 1Q$-$2Q & 1Q$-$10Y & 2Q$-$10Y & 1Y$-$10Y \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.343 & 0.377 & 0.254 & 0.170 \\
+LLT & 0.338 & 0.358 & 0.240 & 0.168 \\
+UCM & 0.360 & \textbf{0.305} & 0.240 & 0.170 \\
+Markov Switch. & 0.358 & 1.567 & 1.327 & 1.377 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 0.301 & 0.571 & 0.531 & 0.392 \\
+Rolling ENet & 0.292 & 0.402 & 0.301 & 0.223 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & 0.303 & 0.448 & 0.271 & 0.212 \\
+Lasso & 0.299 & 0.416 & 0.244 & 0.155 \\
+Elastic Net & 0.299 & 0.414 & \textbf{0.218} & \textbf{0.151} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.290 & 0.430 & 0.250 & 0.177 \\
+XGBoost & \textbf{0.245} & 0.414 & 0.270 & 0.203 \\
+LightGBM & 0.293 & 0.439 & 0.244 & 0.189 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.300 & 0.508 & 0.316 & 0.181 \\
+GPR Mat\'ern 2.5 & 0.300 & 0.511 & 0.326 & 0.180 \\
+GPR RQ & 0.289 & 0.519 & 0.334 & 0.176 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.289 & 0.465 & 0.262 & 0.219 \\
+Hist.\ Mean & 0.299 & 0.538 & 0.326 & 0.203 \\
+AR(1) & 0.299 & 0.530 & 0.319 & 0.201 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Representative subset of interior disagreement slopes (IQR). \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Full model rankings: interior disagreement slope STD.}\label{tab:oa_rankings_ds_int_std}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & 1Q$-$2Q & 1Q$-$10Y & 2Q$-$10Y & 1Y$-$10Y \\
+\midrule
+\multicolumn{5}{l}{\textit{State-Space}} \\
+BSTS & 0.182 & 0.362 & \textbf{0.264} & 0.239 \\
+LLT & --- & --- & 0.391 & 0.265 \\
+UCM & --- & --- & 0.391 & 0.285 \\
+Markov Switch. & --- & 0.830 & 0.878 & 0.957 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Time-Varying}} \\
+TVP & 0.358 & 0.520 & 0.403 & 0.294 \\
+Rolling ENet & 0.169 & 0.386 & 0.585 & 0.236 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Penalized Linear}} \\
+Ridge & \textbf{0.150} & 0.377 & 0.340 & 0.203 \\
+Lasso & 0.171 & 0.418 & 0.347 & \textbf{0.197} \\
+Elastic Net & 0.171 & 0.402 & 0.341 & 0.203 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Tree Ensemble}} \\
+Random Forest & 0.166 & 0.420 & 0.335 & 0.212 \\
+XGBoost & 0.222 & \textbf{0.330} & 0.358 & 0.225 \\
+LightGBM & 0.182 & 0.452 & 0.327 & 0.212 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{GPR}} \\
+GPR Mat\'ern 1.5 & 0.152 & 0.438 & 0.406 & 0.242 \\
+GPR Mat\'ern 2.5 & 0.152 & 0.445 & 0.411 & 0.240 \\
+GPR RQ & 0.150 & 0.454 & 0.417 & 0.233 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Naive}} \\
+Random Walk & 0.165 & 0.430 & 0.333 & 0.259 \\
+Hist.\ Mean & 0.171 & 0.509 & 0.403 & 0.273 \\
+AR(1) & 0.171 & 0.492 & 0.388 & 0.265 \\
+\addlinespace
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Representative subset of interior disagreement slopes (STD). \\[2pt]
+\textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
+\end{table}
+
+% --- Disagreement Slope MCS ---
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set: disagreement slope IQR, nowcast-based.}\label{tab:oa_mcs_ds_nc_iqr}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & NC$-$1Q & NC$-$2Q & NC$-$1Y & NC$-$10Y \\
+\midrule
+BSTS & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+LLT & 0.094 & 1.000$^{*}$ & --- & 1.000$^{*}$ \\
+UCM & 0.049 & 1.000$^{*}$ & --- & 1.000$^{*}$ \\
+Markov Switch. & 1.000$^{*}$ & 1.000$^{*}$ & 0.032 & --- \\
+TVP & 0.008 & 0.007 & 0.021 & --- \\
+Rolling ENet & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Ridge & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Lasso & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Elastic Net & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Random Forest & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+XGBoost & 0.101$^{*}$ & 0.047 & 0.024 & 0.006 \\
+LightGBM & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 2.5 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR RQ & 1.000$^{*}$ & 0.258$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Random Walk & 1.000$^{*}$ & 1.000$^{*}$ & 0.291$^{*}$ & 1.000$^{*}$ \\
+Hist.\ Mean & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 0.555$^{*}$ \\
+AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+\addlinespace
+\textbf{MCS Size} & \textbf{15} & \textbf{16} & \textbf{13} & \textbf{15} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set: disagreement slope STD, nowcast-based.}\label{tab:oa_mcs_ds_nc_std}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & NC$-$1Q & NC$-$2Q & NC$-$1Y & NC$-$10Y \\
+\midrule
+BSTS & 0.028 & 0.049 & 0.205$^{*}$ & 1.000$^{*}$ \\
+LLT & 0.019 & 0.009 & 1.000$^{*}$ & 1.000$^{*}$ \\
+UCM & 0.006 & 0.074 & 1.000$^{*}$ & 1.000$^{*}$ \\
+Markov Switch. & --- & 0.023 & --- & --- \\
+TVP & 0.002 & 0.019 & 0.004 & 0.144$^{*}$ \\
+Rolling ENet & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Ridge & 0.078 & 0.079 & 1.000$^{*}$ & 1.000$^{*}$ \\
+Lasso & 0.089 & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Elastic Net & 0.101$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Random Forest & 0.057 & 0.056 & 1.000$^{*}$ & 1.000$^{*}$ \\
+XGBoost & 0.044 & 0.009 & 0.061 & 1.000$^{*}$ \\
+LightGBM & 0.027 & 0.242$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 1.5 & 0.022 & 0.071 & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR Mat\'ern 2.5 & 0.019 & 0.070 & 1.000$^{*}$ & 1.000$^{*}$ \\
+GPR RQ & 0.015 & 0.086 & 1.000$^{*}$ & 1.000$^{*}$ \\
+Random Walk & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+Hist.\ Mean & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
+\addlinespace
+\textbf{MCS Size} & \textbf{5} & \textbf{7} & \textbf{15} & \textbf{17} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Model Confidence Sets: Expectation Slopes}
+% -----------------------------------------------------------------------------
+
+Short-horizon expectation slopes (nowcast$-$1Q, nowcast$-$1Y, Michigan 1Y$-$5Y) yield trivially large Model Confidence Sets containing all 18 models, reflecting the difficulty of statistically discriminating among predictors for near-term slope movements. Longer-horizon slopes exhibit greater discrimination. The 1Q$-$10Y slope retains 12 models in its MCS, while the 2Q$-$10Y slope produces the tightest set with only 4 models.
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set: expectation slopes, 1Q$-$10Y and 2Q$-$10Y.}\label{tab:oa_mcs_slopes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & 1Q$-$10Y & 2Q$-$10Y \\
+\midrule
+BSTS & 1.000$^{*}$ & 1.000$^{*}$ \\
+LLT & 1.000$^{*}$ & 1.000$^{*}$ \\
+UCM & 1.000$^{*}$ & 1.000$^{*}$ \\
+Markov Switch. & 0.010 & 0.082 \\
+TVP & 0.022 & 0.044 \\
+Rolling ENet & 1.000$^{*}$ & 0.037 \\
+Ridge & 1.000$^{*}$ & 0.035 \\
+Lasso & 0.066 & 0.037 \\
+Elastic Net & 1.000$^{*}$ & 0.035 \\
+Random Forest & 1.000$^{*}$ & 1.000$^{*}$ \\
+XGBoost & 0.025 & 0.010 \\
+LightGBM & 0.098 & 0.037 \\
+GPR Mat\'ern 1.5 & 1.000$^{*}$ & 0.037 \\
+GPR Mat\'ern 2.5 & 1.000$^{*}$ & 0.037 \\
+GPR RQ & 1.000$^{*}$ & 0.037 \\
+Random Walk & 0.048 & 0.010 \\
+Hist.\ Mean & 1.000$^{*}$ & 0.035 \\
+AR(1) & 1.000$^{*}$ & 0.037 \\
+\addlinespace
+\textbf{MCS Size} & \textbf{12} & \textbf{4} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. The 2Q$-$10Y MCS retains only BSTS, LLT, UCM, and Random Forest, consistent with the body text finding that state-space models dominate long-range slope prediction. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Model Confidence Sets: Horizon Disagreement}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Model Confidence Set sizes: SPF horizon disagreement.}\label{tab:oa_mcs_hd_summary}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & CPI2 & CPI3 & CPI4 & CPI5 \\
+\midrule
+\multicolumn{5}{l}{\textit{IQR}} \\
+MCS Size & 15 & 17 & 16 & 14 \\
+Eliminated & MS, TVP, XGB & TVP & MS, TVP & TVP, RW, HM, AR1 \\
+\addlinespace
+\multicolumn{5}{l}{\textit{STD}} \\
+MCS Size & 16 & 17 & 17 & 17 \\
+Eliminated & TVP, XGB & MS & Rolling ENet & TVP \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 correspond to SPF forecasts from the nowcast through 3 quarters ahead. All MCS sizes are at least 14, indicating weak statistical discrimination among models for horizon disagreement. Markov Switching and TVP are the most frequently eliminated models. MS = Markov Switching, RW = Random Walk, HM = Historical Mean, XGB = XGBoost. \\[2pt]
+\textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance: Expectation Slopes}
+% -----------------------------------------------------------------------------
+
+Short-horizon (nowcast) slopes are driven by energy prices, while long-horizon slopes load on real economic fundamentals. Table~\ref{tab:oa_shap_slopes} reports the consensus SHAP importance for the four most predictable expectation slope targets.
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance: expectation slopes (top 5 features per target).}\label{tab:oa_shap_slopes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}rlrl@{}}
+\toprule
+\multicolumn{2}{c}{Nowcast $-$ 1Q ($R^2 = 0.52$)} & \multicolumn{2}{c}{Nowcast $-$ 1Y ($R^2 = 0.45$)} \\
+\cmidrule(lr){1-2} \cmidrule(lr){3-4}
+Feature & $|\overline{\text{SHAP}}|$ & Feature & $|\overline{\text{SHAP}}|$ \\
+\midrule
+Gasoline price (QoQ) & 0.305 & Oil WTI (QoQ) & 0.191 \\
+Oil WTI (QoQ) & 0.165 & Gasoline price (QoQ) & 0.179 \\
+Retail sales (YoY) & 0.214 & CPI headline (YoY) & 0.170 \\
+Mortgage rate (L4Q) & 0.148 & Trade balance & 0.059 \\
+CPI shelter (YoY, L4Q) & 0.123 & Oil WTI (z-score) & 0.042 \\
+\addlinespace
+\multicolumn{2}{c}{1Q $-$ 10Y ($R^2 = 0.48$)} & \multicolumn{2}{c}{2Q $-$ 10Y ($R^2 = 0.51$)} \\
+\cmidrule(lr){1-2} \cmidrule(lr){3-4}
+Feature & $|\overline{\text{SHAP}}|$ & Feature & $|\overline{\text{SHAP}}|$ \\
+\midrule
+Retail sales (YoY) & 0.376 & Retail sales (YoY) & 0.322 \\
+Personal income (YoY, L1Q) & 0.373 & Personal income (YoY, L1Q) & 0.273 \\
+Nonfarm payrolls (MoM, L1Q) & 0.336 & Nonfarm payrolls (MoM, L1Q) & 0.263 \\
+Mortgage rate (L4Q) & 0.285 & CPI vehicles (YoY) & 0.121 \\
+Policy uncert.\ vol.\ (12m) & 0.279 & VIX & 0.146 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. QoQ = quarter-over-quarter change. YoY = year-over-year change. L1Q/L4Q = lagged 1/4 quarters. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/shap/spf\_slope\_*/}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Feature Importance: Horizon Disagreement}
+% -----------------------------------------------------------------------------
+
+The information channel rotates across the disagreement horizon. Nowcast disagreement is driven by energy price volatility and trade balance uncertainty, while disagreement at longer horizons loads on labor market fundamentals, housing, and monetary policy conditions. Table~\ref{tab:oa_shap_hd} reports the consensus SHAP importance for SPF horizon-level disagreement at the nowcast, two quarters ahead, and three quarters ahead.
+
+\begin{table}[htbp]
+\centering
+\caption{Consensus SHAP importance: SPF horizon disagreement IQR (top 5 features per target).}\label{tab:oa_shap_hd}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}rlrl@{}}
+\toprule
+\multicolumn{2}{c}{CPI2 IQR (Nowcast)} & \multicolumn{2}{c}{CPI4 IQR (2Q Ahead)} \\
+\cmidrule(lr){1-2} \cmidrule(lr){3-4}
+Feature & $|\overline{\text{SHAP}}|$ & Feature & $|\overline{\text{SHAP}}|$ \\
+\midrule
+Oil WTI vol. & 0.069 & CPI food (YoY) & 0.057 \\
+Trade balance (L1Q) & 0.042 & Retail sales (YoY) & 0.053 \\
+Initial claims & 0.026 & Nonfarm payrolls (L1Q) & 0.045 \\
+Oil WTI (L1Q) & 0.022 & Personal income (L1Q) & 0.045 \\
+Policy uncert.\ z-score & 0.015 & CPI energy (YoY) & 0.037 \\
+\addlinespace
+\multicolumn{4}{c}{CPI5 IQR (3Q Ahead)} \\
+\cmidrule(lr){1-4}
+\multicolumn{2}{c}{Feature} & \multicolumn{2}{c}{$|\overline{\text{SHAP}}|$} \\
+\midrule
+\multicolumn{2}{c}{Nonfarm payrolls (L1Q)} & \multicolumn{2}{c}{0.077} \\
+\multicolumn{2}{c}{Retail sales (YoY)} & \multicolumn{2}{c}{0.073} \\
+\multicolumn{2}{c}{Personal income (L1Q)} & \multicolumn{2}{c}{0.070} \\
+\multicolumn{2}{c}{Case-Shiller (L4Q)} & \multicolumn{2}{c}{0.056} \\
+\multicolumn{2}{c}{CPI shelter (L4Q)} & \multicolumn{2}{c}{0.054} \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. CPI3 IQR (1Q ahead) omitted due to model-specific scale heterogeneity among the top 3 performers. The rotation from energy/trade uncertainty (CPI2) to labor market fundamentals and housing (CPI5) mirrors the channel rotation documented in Section~7 of the main text. \\[2pt]
+\textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Structural Breaks: Term Structure Targets}
+% -----------------------------------------------------------------------------
+
+All term structure targets exhibit variance instability at 2020Q1 (the COVID shock). Bai-Perron mean break locations differ systematically by horizon. Short-horizon slopes break in the late 2010s, while long-horizon slopes break around major macroeconomic events (2001Q1, 2010Q1). Horizon disagreement breaks cluster in the 2018Q3--2020Q1 window, with progressively later break dates at longer horizons. Table~\ref{tab:oa_breaks_term} summarizes the evidence for selected targets.
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break summary for selected term structure targets.}\label{tab:oa_breaks_term}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Target & Sup-$F$ & BP Break & Var.\ Break & Param.\ Break \\
+\midrule
+\multicolumn{5}{l}{\textit{Expectation Slopes}} \\
+NC $-$ 1Q & 42.6 & 2019Q1 & 2020Q1 & Yes \\
+NC $-$ 1Y & 30.4 & 2016Q3 & 2020Q1 & Yes \\
+1Q $-$ 10Y & 47.4 & 2001Q1 & 2020Q1 & Yes \\
+2Q $-$ 10Y & 33.3 & 2010Q1 & 2020Q1 & Yes \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Horizon Disagreement (STD)}} \\
+CPI3 (1Q ahead) & 51.9 & 2018Q3 & 2020Q1 & Yes \\
+CPI4 (2Q ahead) & 33.3 & 2019Q1 & 2020Q1 & Yes \\
+CPI5 (3Q ahead) & 21.9 & 2020Q1 & 2020Q1 & No \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Sup-$F$ is the Bai-Perron sequential test statistic. BP Break reports the estimated break date. Var.\ Break reports the CUSUM-of-squares break date. Param.\ Break indicates whether Bayesian coefficient break detection finds significant instability ($p < 0.01$). \\[2pt]
+\textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\subsection{Dynamics: Term Structure Targets}
+% -----------------------------------------------------------------------------
+
+\begin{table}[htbp]
+\centering
+\caption{Target persistence and half-lives: expectation slopes.}\label{tab:oa_dynamics_slopes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Target & Persistence & Half-life (Q) & AR Lag (BIC) \\
+\midrule
+\multicolumn{4}{l}{\textit{SPF Slopes}} \\
+Nowcast $-$ 1Q & 0.259 & 0.51 & 1 \\
+Nowcast $-$ 1Y & 0.439 & 0.84 & 1 \\
+1Q $-$ 10Y & 0.775 & 2.73 & 1 \\
+2Q $-$ 10Y & 0.793 & 3.00 & 1 \\
+\addlinespace
+\multicolumn{4}{l}{\textit{Michigan Slope}} \\
+1Y $-$ 5Y & 0.716 & 2.08 & 1 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Near-term slopes (nowcast$-$1Q, nowcast$-$1Y) are very transient, with half-lives under one quarter. Longer-range slopes (1Q$-$10Y, 2Q$-$10Y) are moderately persistent at 2.7--3.0 quarters, consistent with their loading on slow-moving real economy fundamentals. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Top feature distributed lag half-lives: expectation slopes.}\label{tab:oa_halflives_slopes}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & NC $-$ 1Q & NC $-$ 1Y & 1Q $-$ 10Y & 2Q $-$ 10Y \\
+\midrule
+\textbf{Target half-life (Q)} & \textbf{0.51} & \textbf{0.84} & \textbf{2.73} & \textbf{3.00} \\
+\addlinespace
+\multicolumn{5}{l}{\textit{Feature-level half-lives (quarters)}} \\
+Feature 1 & Gas price (QoQ): 6 & CPI core vol.: 3 & CPI core (L1Q): 2 & Yield curve (L1Q): 6 \\
+Feature 2 & CPI headline: 0 & PCE headline: 0 & PCE core: 3 & Yield curve MA: 3 \\
+Feature 3 & Oil WTI (QoQ): 7 & CPI z-score: 3 & PCE vs.\ target: 3 & Unemp.\ (L1Q): 0 \\
+Feature 4 & CPI z-score: 0 & CPI headline: 3 & PCE vs.\ tgt (L1Q): 2 & Unemp.: 1 \\
+Feature 5 & Gasoline CPI: 2 & PPI commod.: 2 & CPI core: 3 & Yield curve: 1 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Feature-level half-lives computed from Ridge-regularized distributed lag models. Short-horizon slopes load on energy prices with immediate or very fast absorption. Long-horizon slopes load on core inflation, the yield curve, and labor market variables with 2--6 quarter memory, consistent with slow information processing about structural determinants. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Target persistence and half-lives: SPF horizon disagreement IQR.}\label{tab:oa_dynamics_hd}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & CPI2 (NC) & CPI3 (1Q) & CPI4 (2Q) & CPI5 (3Q) \\
+\midrule
+Persistence & 0.398 & 0.757 & 0.606 & 0.583 \\
+Half-life (Q) & 0.75 & 2.49 & 1.38 & 1.28 \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 correspond to SPF horizon-level disagreement (IQR) from the nowcast through 3 quarters ahead. CPI3 (1Q ahead) is the most persistent horizon, consistent with its position at the peak of the disagreement hump shape documented in Section~7 of the main text. CPI2 (nowcast) has the shortest half-life (0.75 quarters), reflecting rapid resolution of disagreement where current-quarter data is partially available. \\[2pt]
+\textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
+\end{table}
+
+% =============================================================================
+\section{Additional Diagnostics}
+% =============================================================================
+
+\subsection{COVID-Era Structural Breaks}
+
+Structural break tests identify 2020Q1 as the most concentrated break date in the sample. Sixteen targets break simultaneously at 2020Q1, spanning household disagreement, expected changes, and forecast errors across both surveys. By comparison, the Global Financial Crisis produced 9 breaks at 2008Q4 alone (14 across 2008Q3--Q4) and the Federal Reserve's adoption of an explicit 2 percent inflation target produced 7 at 2013Q4. Table~\ref{tab:oa_break_clustering} summarizes the break date clustering across the full target set.
+
+\begin{table}[htbp]
+\centering
+\caption{Structural break date clustering across 125 targets.}\label{tab:oa_break_clustering}
+\begin{threeparttable}
+\footnotesize
+\begin{tabular}{@{}lcl@{}}
+\toprule
+Break Date & Targets & Economic Event \\
+\midrule
+2020Q1 & 16 & COVID-19 pandemic \\
+2008Q3--Q4 & 14 & Global Financial Crisis \\
+2009Q1--Q3 & 10 & Post-GFC recession \\
+2010Q1--Q3 & 10 & Post-GFC recovery \\
+2018Q2--Q3 & 10 & Federal Reserve tightening cycle \\
+2013Q4 & 7 & Taper tantrum / post-forward-guidance shift \\
+2016Q3 & 7 & Oil price recovery / pre-election \\
+\bottomrule
+\addlinespace
+\end{tabular}
+\end{threeparttable}
+\vspace{2pt}
+\parbox{\textwidth}{\small \textit{Notes:} Counts report the number of targets whose Bai-Perron sequential test identifies a break within the indicated quarter(s). Targets may have multiple breaks.}
+\end{table}
+
+\subsection{Variance Instability}
+
+The CUSUM-of-squares test for variance stability rejects the null of constant residual variance for 123 of 125 targets (98 percent) at the 5\% level, with the variance break almost universally located at 2020Q1. The two exceptions are near-degenerate targets with insufficient residual variation to trigger the test. This result suggests that the COVID-era inflation surge introduced a regime change in volatility that affected nearly every dimension of the expectations data simultaneously.
+
+\subsection{Parameter Instability by Section}
+
+The prevalence of parameter instability varies systematically across sections. Bayesian coefficient break detection identifies significant parameter breaks in 81 percent of rationality gap targets, 78 percent of forecast error targets, 60 percent of disagreement targets, 54 percent of expectation level targets, and 50 percent of term structure targets. The higher instability rate for gaps and errors is consistent with the view that the nature of expectation formation biases evolves with the policy regime, while the expectations themselves follow more stable relationships.
+
+\subsection{Superior Predictive Ability Tests}
+
+The \citet{Hansen2005SPA} test for superior predictive ability fails to reject the null for every target in the sample, with all $p$-values exceeding 0.87. Even for Michigan 5-year errors ($R^2 = 0.97$), the SPA $p$-value is 0.93; the $T=40$ evaluation observations provide insufficient power to identify a single best model. The MCS can trim inferior models, but no single model statistically dominates the rest, so model rankings are best read as ordinal.
+
+\bibliographystyle{ecta}
+\bibliography{../references}
+
+\end{document}

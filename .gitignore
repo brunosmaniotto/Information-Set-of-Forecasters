@@ -1,0 +1,129 @@
+# =============================================================================
+# Data & Output (all reproducible)
+# =============================================================================
+Input/Data/
+Output/
+
+# =============================================================================
+# Logs & Checkpoints
+# =============================================================================
+Logs/
+logs/
+*.log
+*_checkpoint.pkl
+
+# SLURM output
+slurm-*.out
+slurm-*.err
+
+# =============================================================================
+# LaTeX Build Artifacts
+# =============================================================================
+Manuscript/*.aux
+Manuscript/*.bbl
+Manuscript/*.blg
+Manuscript/*.out
+Manuscript/*.synctex.gz
+Manuscript/*.fls
+Manuscript/*.fdb_latexmk
+Manuscript/*.toc
+Manuscript/*.lof
+Manuscript/*.lot
+# Manuscript/*.pdf  # Uncomment to ignore PDF
+
+# LaTeX build artifacts in subdirectories (Online_Appendix, etc.)
+Manuscript/**/*.aux
+Manuscript/**/*.log
+Manuscript/**/*.out
+Manuscript/**/*.toc
+Manuscript/**/*.bbl
+Manuscript/**/*.blg
+
+# =============================================================================
+# Python
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# =============================================================================
+# Testing & Coverage
+# =============================================================================
+.coverage
+htmlcov/
+.tox/
+.nox/
+.pytest_cache/
+.mypy_cache/
+
+# =============================================================================
+# IDE & Editors
+# =============================================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# =============================================================================
+# Jupyter & ML Libraries
+# =============================================================================
+.ipynb_checkpoints/
+catboost_info/
+mlruns/
+wandb/
+*.db
+
+# =============================================================================
+# Secrets
+# =============================================================================
+Input/Config/
+*.env
+.env.*
+
+# =============================================================================
+# Editor / AI assistant workspace
+# =============================================================================
+.claude/
+.ruff_cache/
+
+# =============================================================================
+# Local (internal files not for publication)
+# =============================================================================
+Local/
+
+# =============================================================================
+# OS
+# =============================================================================
+.DS_Store
+Thumbs.db
+
+# Manuscript backups
+Manuscript/backup.pdf
+Manuscript/Information.pdf
+
+# Audit reports (generated, not for publication)
+audit_report_*.md

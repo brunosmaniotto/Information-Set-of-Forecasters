@@ -1,0 +1,19 @@
+[run]
+source = Code
+omit =
+    */tests/*
+    */__init__.py
+    */conftest.py
+
+[report]
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    raise NotImplementedError
+    if __name__ == .__main__.:
+    if TYPE_CHECKING:
+fail_under = 90
+show_missing = true
+
+[html]
+directory = Output/Testing/coverage
