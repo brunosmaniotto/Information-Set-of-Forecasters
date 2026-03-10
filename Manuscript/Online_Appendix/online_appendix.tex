@@ -11,20 +11,20 @@
 \usepackage{setspace}
 \usepackage{pdflscape}
 \usepackage{makecell}
+\usepackage{float}
 
 \onehalfspacing
 
 \title{\textbf{Online Appendix: Source Tables}\\[0.5em]
 \large The Information Set of Forecasters:\\An Interpretable Machine Learning Approach}
 \author{Bruno Cittolin Smaniotto}
-\date{\today}
 
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-\noindent This online appendix documents the numerical results underlying the claims in ``The Information Set of Forecasters: An Interpretable Machine Learning Approach.'' Each table reports pipeline outputs and references the generating code. A replication package is available upon request.
+\noindent Tables and diagnostics supporting the main text. Each table references the pipeline output file from which it was constructed.
 \end{abstract}
 
 \tableofcontents
@@ -46,13 +46,13 @@ The following conventions apply throughout this appendix unless otherwise noted.
 \section{Section 3: Inflation Expectations}
 % =============================================================================
 
-Eight targets are reported below, namely four expectation levels (Michigan 1-year, Michigan 5-year, SPF 1-year, SPF 10-year) and four expected changes (survey median minus current realized inflation).
+The main text documents that state-space models dominate expectation levels and that the same broad features predict both household and professional expectations. The tables below report full model rankings, MCS membership, SHAP and permutation importance, factor sufficiency, dynamics, and structural breaks for all eight targets: four expectation levels (Michigan 1-year, Michigan 5-year, SPF 1-year, SPF 10-year) and four expected changes (survey median minus current realized inflation).
 
 % -----------------------------------------------------------------------------
 \subsection{Full Model Rankings}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: expectation level targets.}\label{tab:oa_rankings_levels}
 \begin{threeparttable}
@@ -99,7 +99,7 @@ AR(1)         & 0.834 & 0.363 & 0.344 & 0.449 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: expected change targets.}\label{tab:oa_rankings_changes}
 \begin{threeparttable}
@@ -150,7 +150,7 @@ AR(1)         & 1.539 & 2.243 & 2.071 & 1.946 \\
 \subsection{Model Confidence Sets}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: expectation level targets.}\label{tab:oa_mcs_levels}
 \begin{threeparttable}
@@ -188,7 +188,7 @@ AR(1)         & 1.000$^{*}$ & 0.011 & 0.011 & 0.017 \\
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: expected change targets.}\label{tab:oa_mcs_changes}
 \begin{threeparttable}
@@ -230,7 +230,7 @@ AR(1)         & 0.113$^{*}$ & 0.015 & 0.011 & 0.008 \\
 \subsection{Feature Importance}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance (top 10 features): expectation level targets.}\label{tab:oa_shap_levels}
 \begin{threeparttable}
@@ -282,7 +282,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year} & & \multicolumn{2}{c}{SPF 10-Year} \
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus permutation importance (top 10 features): expectation level targets.}\label{tab:oa_perm_levels}
 \begin{threeparttable}
@@ -338,7 +338,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year} & & \multicolumn{2}{c}{SPF 10-Year} \
 \subsection{Private Information Tests}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Cross-survey private information tests: expectation level targets.}\label{tab:oa_private_info}
 \begin{threeparttable}
@@ -367,7 +367,7 @@ Michigan resid.\ $\to$ SPF  & spf\_1yr      & 1/18 & 0/18 & $-$0.00\% & Ridge ($
 \subsection{Factor Sufficiency}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Factor sufficiency by model: expectation level targets.}\label{tab:oa_factor_sufficiency}
 \begin{threeparttable}
@@ -421,7 +421,7 @@ AR(1)         & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \subsection{Dynamics}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Distributed lag half-lives: expectation level targets.}\label{tab:oa_halflives}
 \begin{threeparttable}
@@ -452,7 +452,7 @@ Feature 10& PCE headline: 0 & Treasury 10Y: 1 & Treasury 10Y: 3 & CPI core: 4 \\
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{TVP mean coefficients (top features): expectation level targets.}\label{tab:oa_tvp}
 \begin{threeparttable}
@@ -495,7 +495,7 @@ Treasury 2Y (L1Q)     & $-$0.216 & PCE core              & $-$2.53  \\
 \subsection{Structural Breaks}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break tests: expectation level targets.}\label{tab:oa_breaks}
 \begin{threeparttable}
@@ -536,7 +536,7 @@ Modal break era     & 2008--10 & 2008--10 & 2008--10 & 2020 \\
 
 % === EXPECTED CHANGE SHAP TABLES ===
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance (top 10 features): short-horizon expected change targets.}\label{tab:oa_shap_ec_short}
 \begin{threeparttable}
@@ -566,7 +566,7 @@ Rank & \multicolumn{2}{c}{Michigan 1-Year EC} & & \multicolumn{2}{c}{SPF 1-Year 
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance (top 10 features): long-horizon expected change targets.}\label{tab:oa_shap_ec_long}
 \begin{threeparttable}
@@ -598,7 +598,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year EC} & & \multicolumn{2}{c}{SPF 10-Year
 
 % === EXPECTED CHANGE PERMUTATION TABLES ===
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus permutation importance (top features): expected change targets.}\label{tab:oa_perm_ec}
 \begin{threeparttable}
@@ -650,13 +650,13 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year EC} & & \multicolumn{2}{c}{SPF 10-Year
 \section{Section 4: Forecast Accuracy}
 % =============================================================================
 
-Twelve targets are organized into three groups, namely forecast errors, revisions, and expected change errors, each for four survey--horizon pairs.
+Forecast errors are more predictable than the expectations themselves, yet revisions are not. The twelve targets here cover forecast errors, revisions, and expected change errors, each for four survey--horizon pairs.
 
 % -----------------------------------------------------------------------------
 \subsection{Full Model Rankings}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: forecast error targets.}\label{tab:oa_rankings_errors}
 \begin{threeparttable}
@@ -704,7 +704,7 @@ AR(1) & 1.976 & 1.669 & 2.311 & 1.121 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: forecast revision targets.}\label{tab:oa_rankings_revisions}
 \begin{threeparttable}
@@ -752,7 +752,7 @@ AR(1) & \textbf{0.356} & 0.159 & 0.191 & 0.191 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: expected change error targets.}\label{tab:oa_rankings_ec_errors}
 \begin{threeparttable}
@@ -804,7 +804,7 @@ AR(1) & 2.363 & 2.824 & 2.805 & 3.193 \\
 \subsection{Model Confidence Sets}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: forecast error targets.}\label{tab:oa_mcs_errors}
 \begin{threeparttable}
@@ -842,7 +842,7 @@ AR(1) & 1.000$^{*}$ & --- & 0.033 & --- \\
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: expected change error targets.}\label{tab:oa_mcs_ec_errors}
 \begin{threeparttable}
@@ -880,7 +880,7 @@ AR(1) & 0.085 & 0.013 & 0.021 & 0.019 \\
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: forecast revision targets.}\label{tab:oa_mcs_revisions}
 \begin{threeparttable}
@@ -922,7 +922,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \subsection{Feature Importance}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance (top 10 features): short-horizon error targets.}\label{tab:oa_shap_errors_1yr}
 \begin{threeparttable}
@@ -952,7 +952,7 @@ Rank & \multicolumn{2}{c}{Michigan 1-Year Error} & & \multicolumn{2}{c}{SPF 1-Ye
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance (top 10 features): long-horizon error targets.}\label{tab:oa_shap_errors_long}
 \begin{threeparttable}
@@ -986,7 +986,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year Error} & & \multicolumn{2}{c}{SPF 10-Y
 \subsection{Factor Sufficiency}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Factor sufficiency by model: forecast error targets.}\label{tab:oa_factor_errors}
 \begin{threeparttable}
@@ -1041,7 +1041,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \subsection{Dynamics}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Distributed lag half-lives: forecast error targets.}\label{tab:oa_halflives_errors}
 \begin{threeparttable}
@@ -1064,7 +1064,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \subsection{Structural Breaks}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break tests: forecast error targets.}\label{tab:oa_breaks_errors}
 \begin{threeparttable}
@@ -1094,7 +1094,7 @@ Significant breaks & 11/11 & 10/11 & 11/11 & 11/11 \\
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break tests: forecast revision targets.}\label{tab:oa_breaks_revisions}
 \begin{threeparttable}
@@ -1131,13 +1131,13 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \section{Section 5: The Rationality Gap}
 % =============================================================================
 
-Sixteen targets span four categories, namely Oracle gaps, PC-BMA gaps, BVAR gaps (four survey targets each), and four expected change gap targets.
+Survey expectations deviate most from the ML Oracle and least from the BVAR, suggesting that forecasters approximate small-scale VAR processing. The sixteen gap targets cover Oracle, PC-BMA, and BVAR gaps for four survey targets each, plus four expected change gaps.
 
 % -----------------------------------------------------------------------------
 \subsection{Full Model Rankings}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: Oracle gap targets.}\label{tab:oa_rankings_oracle}
 \begin{threeparttable}
@@ -1185,7 +1185,7 @@ AR(1) & 1.635 & 3.140 & 2.179 & 1.424 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: PC-BMA gap targets.}\label{tab:oa_rankings_pcbma}
 \begin{threeparttable}
@@ -1233,7 +1233,7 @@ AR(1) & 0.904 & 0.960 & 0.468 & 2.034 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: BVAR gap targets.}\label{tab:oa_rankings_bvar}
 \begin{threeparttable}
@@ -1281,7 +1281,7 @@ AR(1) & 0.917 & 0.361 & \textbf{0.651} & 0.425 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: expected change gap targets.}\label{tab:oa_rankings_ec_gaps}
 \begin{threeparttable}
@@ -1333,7 +1333,7 @@ AR(1) & 2.760 & 5.814 & 3.250 & 4.428 \\
 \subsection{Model Confidence Sets}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: Oracle gap targets.}\label{tab:oa_mcs_oracle}
 \begin{threeparttable}
@@ -1371,7 +1371,7 @@ AR(1) & 0.043 & 0.001 & 0.027 & 0.009 \\
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: BVAR gap targets.}\label{tab:oa_mcs_bvar}
 \begin{threeparttable}
@@ -1409,7 +1409,7 @@ AR(1) & 1.000$^{*}$ & 0.011 & 1.000$^{*}$ & 1.000$^{*}$ \\
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: PC-BMA gap targets.}\label{tab:oa_mcs_pcbma}
 \begin{threeparttable}
@@ -1451,7 +1451,7 @@ AR(1) & 0.046 & --- & 0.025 & 0.003 \\
 \subsection{Feature Importance}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance: Oracle gap targets.}\label{tab:oa_shap_oracle}
 \begin{threeparttable}
@@ -1481,7 +1481,7 @@ Rank & \multicolumn{2}{c}{Michigan 1yr Oracle Gap} & & \multicolumn{2}{c}{SPF 1y
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance: BVAR gap targets.}\label{tab:oa_shap_bvar}
 \begin{threeparttable}
@@ -1511,7 +1511,7 @@ Rank & \multicolumn{2}{c}{Michigan 1yr BVAR Gap} & & \multicolumn{2}{c}{SPF 1yr 
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance: Long-horizon Oracle gap targets.}\label{tab:oa_shap_oracle_long}
 \begin{threeparttable}
@@ -1540,7 +1540,7 @@ Rank & \multicolumn{2}{c}{Michigan 5yr Oracle Gap} & & \multicolumn{2}{c}{SPF 10
 \subsection{Structural Breaks}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break tests: Oracle gap targets.}\label{tab:oa_breaks_oracle}
 \begin{threeparttable}
@@ -1570,7 +1570,7 @@ Significant breaks & 11/11 & 11/11 & 8/11 & 11/11 \\
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break tests: BVAR gap targets.}\label{tab:oa_breaks_bvar}
 \begin{threeparttable}
@@ -1604,7 +1604,7 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \subsection{Dynamics}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Target persistence and half-lives: rationality gap targets.}\label{tab:oa_dynamics_gaps}
 \begin{threeparttable}
@@ -1633,7 +1633,7 @@ Half-life (Q) & 2.37 & 12.52 & 3.30 & 8.24 \\
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Distributed lag half-lives (top features): Oracle gap targets.}\label{tab:oa_halflives_oracle_gaps}
 \begin{threeparttable}
@@ -1666,13 +1666,13 @@ Feature 5 & CPI core vol.: 7 & Unemp.\ (L1Q): 3 & GDP vol.: 0 & Oil WTI: 4 \\
 \section{Section 6: Forecaster Disagreement}
 % =============================================================================
 
-This section covers nine targets, namely eight within-survey disagreement measures and one inter-survey expectation gap.
+Household disagreement is highly predictable and persistent; professional disagreement is largely noise. The nine targets below cover eight within-survey disagreement measures (IQR and STD for Michigan 1-year, Michigan 5-year, SPF 1-year, SPF 10-year) and the inter-survey expectation gap.
 
 % -----------------------------------------------------------------------------
 \subsection{Full Model Rankings}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: Michigan disagreement targets.}\label{tab:oa_rankings_mi_disag}
 \begin{threeparttable}
@@ -1720,7 +1720,7 @@ AR(1) & 1.664 & 2.900 & 0.869 & 2.494 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: SPF disagreement targets.}\label{tab:oa_rankings_spf_disag}
 \begin{threeparttable}
@@ -1768,7 +1768,7 @@ AR(1) & 0.184 & 0.274 & 0.187 & 0.200 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: inter-survey expectation gap.}\label{tab:oa_rankings_inter}
 \begin{threeparttable}
@@ -1820,7 +1820,7 @@ AR(1) & 0.669 \\
 \subsection{Model Confidence Sets}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: Michigan disagreement targets.}\label{tab:oa_mcs_mi_disag}
 \begin{threeparttable}
@@ -1858,7 +1858,7 @@ AR(1) & 0.032 & --- & --- & 0.020 \\
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set membership and $p$-values: SPF disagreement targets.}\label{tab:oa_mcs_spf_disag}
 \begin{threeparttable}
@@ -1900,7 +1900,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.009 \\
 \subsection{Feature Importance}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance: Michigan disagreement targets.}\label{tab:oa_shap_mi_disag}
 \begin{threeparttable}
@@ -1930,7 +1930,7 @@ Rank & \multicolumn{2}{c}{Michigan 1yr STD} & & \multicolumn{2}{c}{Michigan 5yr 
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance: SPF disagreement targets.}\label{tab:oa_shap_spf_disag}
 \begin{threeparttable}
@@ -1964,7 +1964,7 @@ Rank & \multicolumn{2}{c}{SPF 1yr IQR} & & \multicolumn{2}{c}{SPF 10yr IQR} \\
 \subsection{Structural Breaks}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break tests: Michigan disagreement targets.}\label{tab:oa_breaks_mi_disag}
 \begin{threeparttable}
@@ -1994,7 +1994,7 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break tests: SPF disagreement targets.}\label{tab:oa_breaks_spf_disag}
 \begin{threeparttable}
@@ -2028,7 +2028,7 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \subsection{Dynamics}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Target persistence and half-lives: disagreement targets.}\label{tab:oa_dynamics_disag}
 \begin{threeparttable}
@@ -2060,7 +2060,7 @@ Michigan $-$ SPF & 0.735 & 2.26 \\
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Top feature distributed lag half-lives: disagreement targets.}\label{tab:oa_halflives_disag}
 \begin{threeparttable}
@@ -2093,13 +2093,13 @@ Feature 5 & Wages (L4Q): 2 & CPI core MA: 1 & Sent.\ z-score: 7 & NAIRU: 1 \\
 \section{Section 7: The Term Structure of Expectations and Disagreement}
 % =============================================================================
 
-The 56 targets in this section fall into three groups, namely 16 expectation slopes, 10 horizon-level disagreement measures, and 30 disagreement slopes.
+Disagreement across horizons is hump-shaped, and the features driving it rotate from energy prices at the nowcast to demand variables at the peak. The 56 targets here cover 16 expectation slopes, 10 horizon-level disagreement measures, and 30 disagreement slopes.
 
 % -----------------------------------------------------------------------------
 \subsection{Full Model Rankings: Expectation Slopes}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: SPF nowcast expectation slopes.}\label{tab:oa_rankings_nc_slopes}
 \begin{threeparttable}
@@ -2147,7 +2147,7 @@ AR(1) & 1.195 & 1.470 & 1.622 & 1.698 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: interior expectation slopes.}\label{tab:oa_rankings_int_slopes}
 \begin{threeparttable}
@@ -2199,7 +2199,7 @@ AR(1) & 0.371 & 0.729 & 0.427 & 0.801 \\
 \subsection{Full Model Rankings: Horizon Disagreement}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: SPF horizon disagreement IQR.}\label{tab:oa_rankings_hd_iqr}
 \begin{threeparttable}
@@ -2247,7 +2247,7 @@ AR(1) & 0.741 & 0.507 & 0.292 & 0.250 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: SPF horizon disagreement STD.}\label{tab:oa_rankings_hd_std}
 \begin{threeparttable}
@@ -2301,7 +2301,7 @@ AR(1) & 0.535 & 0.487 & 0.380 & 0.303 \\
 
 % === SECTION 7 DISAGREEMENT SLOPE TABLES ===
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: disagreement slope IQR, nowcast-based.}\label{tab:oa_rankings_ds_nc_iqr}
 \begin{threeparttable}
@@ -2349,7 +2349,7 @@ AR(1) & 0.671 & 0.676 & 0.711 & 0.784 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: disagreement slope STD, nowcast-based.}\label{tab:oa_rankings_ds_nc_std}
 \begin{threeparttable}
@@ -2397,7 +2397,7 @@ AR(1) & 0.432 & 0.419 & 0.458 & 0.577 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: interior disagreement slope IQR.}\label{tab:oa_rankings_ds_int_iqr}
 \begin{threeparttable}
@@ -2445,7 +2445,7 @@ AR(1) & 0.299 & 0.530 & 0.319 & 0.201 \\
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Full model rankings: interior disagreement slope STD.}\label{tab:oa_rankings_ds_int_std}
 \begin{threeparttable}
@@ -2495,7 +2495,7 @@ AR(1) & 0.171 & 0.492 & 0.388 & 0.265 \\
 
 % --- Disagreement Slope MCS ---
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set: disagreement slope IQR, nowcast-based.}\label{tab:oa_mcs_ds_nc_iqr}
 \begin{threeparttable}
@@ -2533,7 +2533,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set: disagreement slope STD, nowcast-based.}\label{tab:oa_mcs_ds_nc_std}
 \begin{threeparttable}
@@ -2575,9 +2575,9 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \subsection{Model Confidence Sets: Expectation Slopes}
 % -----------------------------------------------------------------------------
 
-Short-horizon expectation slopes (nowcast$-$1Q, nowcast$-$1Y, Michigan 1Y$-$5Y) yield trivially large Model Confidence Sets containing all 18 models, reflecting the difficulty of statistically discriminating among predictors for near-term slope movements. Longer-horizon slopes exhibit greater discrimination. The 1Q$-$10Y slope retains 12 models in its MCS, while the 2Q$-$10Y slope produces the tightest set with only 4 models.
+Short-horizon expectation slopes (nowcast$-$1Q, nowcast$-$1Y, Michigan 1Y$-$5Y) are too noisy for the MCS to discriminate among models, so all 18 survive. Longer-horizon slopes allow more separation. The 1Q$-$10Y slope retains 12 models, while the 2Q$-$10Y slope produces the tightest set with only 4.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set: expectation slopes, 1Q$-$10Y and 2Q$-$10Y.}\label{tab:oa_mcs_slopes}
 \begin{threeparttable}
@@ -2619,7 +2619,7 @@ AR(1) & 1.000$^{*}$ & 0.037 \\
 \subsection{Model Confidence Sets: Horizon Disagreement}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Model Confidence Set sizes: SPF horizon disagreement.}\label{tab:oa_mcs_hd_summary}
 \begin{threeparttable}
@@ -2648,9 +2648,9 @@ Eliminated & TVP, XGB & MS & Rolling ENet & TVP \\
 \subsection{Feature Importance: Expectation Slopes}
 % -----------------------------------------------------------------------------
 
-Short-horizon (nowcast) slopes are driven by energy prices, while long-horizon slopes load on real economic fundamentals. Table~\ref{tab:oa_shap_slopes} reports the consensus SHAP importance for the four most predictable expectation slope targets.
+Energy prices drive short-horizon (nowcast) slopes, while real economic fundamentals take over at longer horizons. Table~\ref{tab:oa_shap_slopes} reports the consensus SHAP importance for the four most predictable expectation slope targets.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance: expectation slopes (top 5 features per target).}\label{tab:oa_shap_slopes}
 \begin{threeparttable}
@@ -2689,9 +2689,9 @@ Policy uncert.\ vol.\ (12m) & 0.279 & VIX & 0.146 \\
 \subsection{Feature Importance: Horizon Disagreement}
 % -----------------------------------------------------------------------------
 
-The information channel rotates across the disagreement horizon. Nowcast disagreement is driven by energy price volatility and trade balance uncertainty, while disagreement at longer horizons loads on labor market fundamentals, housing, and monetary policy conditions. Table~\ref{tab:oa_shap_hd} reports the consensus SHAP importance for SPF horizon-level disagreement at the nowcast, two quarters ahead, and three quarters ahead.
+The features that drive disagreement rotate across horizons. At the nowcast, energy price volatility and trade balance uncertainty lead. At longer horizons, labor market fundamentals, housing, and monetary policy conditions take over. Table~\ref{tab:oa_shap_hd} reports the consensus SHAP importance for SPF horizon-level disagreement at the nowcast, two quarters ahead, and three quarters ahead.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Consensus SHAP importance: SPF horizon disagreement IQR (top 5 features per target).}\label{tab:oa_shap_hd}
 \begin{threeparttable}
@@ -2730,9 +2730,9 @@ Policy uncert.\ z-score & 0.015 & CPI energy (YoY) & 0.037 \\
 \subsection{Structural Breaks: Term Structure Targets}
 % -----------------------------------------------------------------------------
 
-All term structure targets exhibit variance instability at 2020Q1 (the COVID shock). Bai-Perron mean break locations differ systematically by horizon. Short-horizon slopes break in the late 2010s, while long-horizon slopes break around major macroeconomic events (2001Q1, 2010Q1). Horizon disagreement breaks cluster in the 2018Q3--2020Q1 window, with progressively later break dates at longer horizons. Table~\ref{tab:oa_breaks_term} summarizes the evidence for selected targets.
+Every term structure target exhibits variance instability at 2020Q1. Mean break locations differ by horizon: short-horizon slopes break in the late 2010s, long-horizon slopes break around 2001Q1 and 2010Q1, and horizon disagreement breaks cluster in the 2018Q3--2020Q1 window with progressively later dates at longer horizons. Table~\ref{tab:oa_breaks_term} summarizes the evidence for selected targets.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break summary for selected term structure targets.}\label{tab:oa_breaks_term}
 \begin{threeparttable}
@@ -2764,7 +2764,7 @@ CPI5 (3Q ahead) & 21.9 & 2020Q1 & 2020Q1 & No \\
 \subsection{Dynamics: Term Structure Targets}
 % -----------------------------------------------------------------------------
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Target persistence and half-lives: expectation slopes.}\label{tab:oa_dynamics_slopes}
 \begin{threeparttable}
@@ -2790,7 +2790,7 @@ Nowcast $-$ 1Y & 0.439 & 0.84 & 1 \\
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Top feature distributed lag half-lives: expectation slopes.}\label{tab:oa_halflives_slopes}
 \begin{threeparttable}
@@ -2816,7 +2816,7 @@ Feature 5 & Gasoline CPI: 2 & PPI commod.: 2 & CPI core: 3 & Yield curve: 1 \\
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Target persistence and half-lives: SPF horizon disagreement IQR.}\label{tab:oa_dynamics_hd}
 \begin{threeparttable}
@@ -2842,9 +2842,9 @@ Half-life (Q) & 0.75 & 2.49 & 1.38 & 1.28 \\
 
 \subsection{COVID-Era Structural Breaks}
 
-Structural break tests identify 2020Q1 as the most concentrated break date in the sample. Sixteen targets break simultaneously at 2020Q1, spanning household disagreement, expected changes, and forecast errors across both surveys. By comparison, the Global Financial Crisis produced 9 breaks at 2008Q4 alone (14 across 2008Q3--Q4) and the Federal Reserve's adoption of an explicit 2 percent inflation target produced 7 at 2013Q4. Table~\ref{tab:oa_break_clustering} summarizes the break date clustering across the full target set.
+The COVID shock at 2020Q1 is the most concentrated break date in the sample, with 16 targets breaking simultaneously across household disagreement, expected changes, and forecast errors. The Global Financial Crisis produced 9 breaks at 2008Q4 alone (14 across 2008Q3--Q4), and the Federal Reserve's adoption of an explicit 2 percent inflation target produced 7 at 2013Q4. Table~\ref{tab:oa_break_clustering} summarizes break date clustering across the full target set.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{Structural break date clustering across 125 targets.}\label{tab:oa_break_clustering}
 \begin{threeparttable}
@@ -2870,15 +2870,15 @@ Break Date & Targets & Economic Event \\
 
 \subsection{Variance Instability}
 
-The CUSUM-of-squares test for variance stability rejects the null of constant residual variance for 123 of 125 targets (98 percent) at the 5\% level, with the variance break almost universally located at 2020Q1. The two exceptions are near-degenerate targets with insufficient residual variation to trigger the test. This result suggests that the COVID-era inflation surge introduced a regime change in volatility that affected nearly every dimension of the expectations data simultaneously.
+The CUSUM-of-squares test rejects constant residual variance for 123 of 125 targets (98 percent) at the 5\% level, with the break almost universally at 2020Q1. The two exceptions are near-degenerate targets with too little residual variation to trigger the test. The COVID-era inflation surge appears to have introduced a volatility regime change that affected nearly every dimension of the expectations data at once.
 
 \subsection{Parameter Instability by Section}
 
-The prevalence of parameter instability varies systematically across sections. Bayesian coefficient break detection identifies significant parameter breaks in 81 percent of rationality gap targets, 78 percent of forecast error targets, 60 percent of disagreement targets, 54 percent of expectation level targets, and 50 percent of term structure targets. The higher instability rate for gaps and errors is consistent with the view that the nature of expectation formation biases evolves with the policy regime, while the expectations themselves follow more stable relationships.
+Parameter instability is most prevalent for the targets furthest from raw expectations. Bayesian coefficient break detection finds significant breaks in 81 percent of rationality gap targets and 78 percent of forecast error targets, compared with 54 percent for expectation levels and 50 percent for term structure targets. Gaps and errors evolve with the policy regime, while the expectations themselves follow more stable relationships.
 
 \subsection{Superior Predictive Ability Tests}
 
-The \citet{Hansen2005SPA} test for superior predictive ability fails to reject the null for every target in the sample, with all $p$-values exceeding 0.87. Even for Michigan 5-year errors ($R^2 = 0.97$), the SPA $p$-value is 0.93; the $T=40$ evaluation observations provide insufficient power to identify a single best model. The MCS can trim inferior models, but no single model statistically dominates the rest, so model rankings are best read as ordinal.
+The \citet{Hansen2005SPA} test for superior predictive ability fails to reject the null for every target, with all $p$-values above 0.87. Even Michigan 5-year errors ($R^2 = 0.97$) produce a SPA $p$-value of 0.93. With only $T=40$ evaluation observations, the test lacks the power to crown a single best model. The MCS can trim inferior models, but the rankings are best read as ordinal.
 
 \bibliographystyle{ecta}
 \bibliography{../references}
