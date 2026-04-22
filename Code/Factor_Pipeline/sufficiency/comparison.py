@@ -16,6 +16,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from ...Statistical_Pipeline.tests_stat.diebold_mariano import (
+    dm_test_from_errors as diebold_mariano_test,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -66,53 +70,6 @@ class SufficiencyComparison:
             "dm_pvalue": self.dm_pvalue,
             "is_sufficient": self.is_sufficient,
         }
-
-
-def diebold_mariano_test(
-    e1: np.ndarray,
-    e2: np.ndarray,
-    h: int = 1,
-) -> Tuple[float, float]:
-    """Diebold-Mariano test for equal predictive accuracy.
-
-    Tests H0: E[d_t] = 0 where d_t = L(e1_t) - L(e2_t)
-    Using squared loss: d_t = e1_t^2 - e2_t^2
-
-    Args:
-        e1: Errors from model 1.
-        e2: Errors from model 2.
-        h: Forecast horizon.
-
-    Returns:
-        Tuple of (DM statistic, p-value).
-        Positive statistic means model 2 is better.
-    """
-    d = e1 ** 2 - e2 ** 2
-    n = len(d)
-
-    if n < 10:
-        return np.nan, np.nan
-
-    mean_d = np.mean(d)
-
-    # HAC variance estimate (Newey-West style)
-    gamma_0 = np.var(d, ddof=1)
-    var_d = gamma_0
-
-    for k in range(1, min(h, n - 1)):
-        gamma_k = np.cov(d[:-k], d[k:])[0, 1] if len(d) > k else 0
-        var_d += 2 * (1 - k / h) * gamma_k
-
-    # DM statistic
-    if var_d > 0:
-        dm_stat = mean_d / np.sqrt(var_d / n)
-    else:
-        dm_stat = 0.0
-
-    # Two-sided p-value (normal approximation)
-    p_value = 2 * (1 - stats.norm.cdf(abs(dm_stat)))
-
-    return float(dm_stat), float(p_value)
 
 
 def create_comparison(

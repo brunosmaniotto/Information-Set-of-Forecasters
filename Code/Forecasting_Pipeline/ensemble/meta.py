@@ -3,30 +3,112 @@
 BMA (Bayesian Model Averaging) and Stacking.
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+from scipy.stats import norm as sp_norm
 
 
 
 class BayesianModelAveraging:
-    """Bayesian Model Averaging (BMA).
+    """Bayesian Model Averaging via EM (Raftery et al. 2005).
 
-    Weights models using approximate posterior probabilities based on
-    out-of-sample performance (BIC-like weighting).
-    Uses out-of-fold predictions for BIC computation to avoid overfitting.
+    Fits a Gaussian mixture model to combine forecasts:
+        p(y) = sum_m w_m * N(y | y_hat_m, sigma_m^2)
+    where y_hat_m are model predictions, w_m are mixture weights, and
+    sigma_m^2 are per-model error variances. Parameters are estimated
+    via the EM algorithm with multiple restarts.
+
+    Reference:
+        Raftery, A.E., Gneiting, T., Balabdaoui, F. and Polakowski, M.
+        (2005). "Using Bayesian Model Averaging to Calibrate Forecast
+        Ensembles." Monthly Weather Review, 133, 1155-1174.
     """
 
-    def __init__(self, use_aic: bool = False):
+    def __init__(
+        self,
+        max_iter: int = 1000,
+        tol: float = 1e-4,
+        n_restarts: int = 5,
+    ):
         """Initialize BMA.
 
         Args:
-            use_aic: If True, use AIC-like weighting; else use BIC-like.
+            max_iter: Maximum EM iterations per restart.
+            tol: Convergence tolerance on log-likelihood change.
+            n_restarts: Number of random restarts to avoid local optima.
         """
-        self.use_aic = use_aic
+        self.max_iter = max_iter
+        self.tol = tol
+        self.n_restarts = n_restarts
         self.model_names: List[str] = []
         self.weights: Dict[str, float] = {}
-        self.log_likelihoods: Dict[str, float] = {}
+        self.sigmas: Dict[str, float] = {}
+        self.n_iter: int = 0
+
+    def _em_single(
+        self,
+        y: np.ndarray,
+        F: np.ndarray,
+    ) -> Tuple[np.ndarray, np.ndarray, float, int]:
+        """Run one EM pass.
+
+        Args:
+            y: Target values, shape (T,).
+            F: Prediction matrix, shape (T, K).
+
+        Returns:
+            Tuple of (weights, sigmas, log_likelihood, n_iterations).
+        """
+        T, K = F.shape
+
+        # Initialize: uniform weights, common sigma from pooled residual variance
+        w = np.ones(K) / K
+        residuals = y[:, None] - F
+        pooled_var = np.mean(residuals ** 2)
+        sigma = np.full(K, np.sqrt(pooled_var))
+
+        log_lik = -np.inf
+
+        for it in range(self.max_iter):
+            old_log_lik = log_lik
+
+            # E-step: compute membership weights
+            # z[t,k] = w_k * N(y_t | f_tk, sigma_k) / sum_j(...)
+            pdf_vals = np.zeros((T, K))
+            for k in range(K):
+                pdf_vals[:, k] = w[k] * sp_norm.pdf(
+                    y, loc=F[:, k], scale=sigma[k] + 1e-15
+                )
+
+            row_sums = np.maximum(pdf_vals.sum(axis=1, keepdims=True), 1e-300)
+            z = pdf_vals / row_sums
+
+            # M-step: update weights and per-model sigmas
+            z_col_sums = z.sum(axis=0)
+            w = z_col_sums / T
+
+            for k in range(K):
+                if z_col_sums[k] > 1e-10:
+                    sigma[k] = np.sqrt(
+                        np.sum(z[:, k] * (y - F[:, k]) ** 2) / z_col_sums[k]
+                    )
+                else:
+                    sigma[k] = np.sqrt(pooled_var)
+
+            # Clamp sigma to prevent collapse
+            sigma = np.maximum(sigma, 1e-6)
+
+            # Log-likelihood of the mixture
+            mixture_pdf = np.zeros(T)
+            for k in range(K):
+                mixture_pdf += w[k] * sp_norm.pdf(y, loc=F[:, k], scale=sigma[k])
+            log_lik = np.sum(np.log(mixture_pdf + 1e-300))
+
+            if abs(log_lik - old_log_lik) < self.tol:
+                return w, sigma, log_lik, it + 1
+
+        return w, sigma, log_lik, self.max_iter
 
     def fit(
         self,
@@ -35,57 +117,65 @@ class BayesianModelAveraging:
         oof_predictions: Optional[Dict[str, np.ndarray]] = None,
         cv_rmse_scores: Optional[Dict[str, float]] = None,
     ) -> "BayesianModelAveraging":
-        """Fit BMA by computing posterior weights.
+        """Fit BMA via EM on prediction errors.
+
+        Uses OOF predictions when available, falling back to the provided
+        predictions. The cv_rmse_scores argument is accepted for interface
+        compatibility but not used by the EM algorithm.
 
         Args:
-            predictions: Dictionary mapping model names to tuning predictions.
+            predictions: Dictionary mapping model names to predictions.
             y_true: True target values.
             oof_predictions: Optional dict of out-of-fold predictions.
-                If provided, uses these for BIC computation instead of tuning predictions.
-            cv_rmse_scores: Optional dict of cross-validated RMSE scores.
-                Used as fallback when OOF predictions are unavailable.
+                If provided, uses these for EM fitting instead of predictions.
+            cv_rmse_scores: Accepted for interface compatibility; not used.
 
         Returns:
             self
         """
         self.model_names = list(predictions.keys())
-        n = len(y_true)
 
-        # Compute log-likelihood (assuming Gaussian errors)
-        # Priority: OOF predictions > cv_rmse scores > in-sample tuning predictions
-        log_liks = {}
+        # Build prediction matrix: prefer OOF predictions when available
+        pred_arrays = []
         for name in self.model_names:
-            # 1. OOF predictions (best: cross-validated prediction errors)
-            if oof_predictions is not None and name in oof_predictions and oof_predictions[name] is not None:
-                preds = oof_predictions[name]
-                valid_mask = ~np.isnan(preds)
-                if valid_mask.sum() >= 10:
-                    y_subset = y_true[valid_mask]
-                    preds_subset = preds[valid_mask]
-                    mse = np.mean((y_subset - preds_subset) ** 2)
-                    log_liks[name] = -len(y_subset) / 2 * np.log(mse + 1e-10)
-                    continue
+            if (
+                oof_predictions is not None
+                and name in oof_predictions
+                and oof_predictions[name] is not None
+            ):
+                pred_arrays.append(oof_predictions[name])
+            else:
+                pred_arrays.append(predictions[name])
 
-            # 2. CV RMSE scores (good: cross-validated, avoids in-sample overfit)
-            if cv_rmse_scores is not None and name in cv_rmse_scores and cv_rmse_scores[name] is not None:
-                mse = cv_rmse_scores[name] ** 2
-                log_liks[name] = -n / 2 * np.log(mse + 1e-10)
-                continue
+        F = np.column_stack(pred_arrays)
 
-            # 3. In-sample tuning predictions (last resort)
-            preds_subset = predictions[name]
-            mse = np.mean((y_true - preds_subset) ** 2)
-            log_liks[name] = -n / 2 * np.log(mse + 1e-10)
+        # Handle NaN rows (from OOF predictions that don't cover all obs)
+        valid_rows = ~np.any(np.isnan(F), axis=1) & ~np.isnan(y_true)
+        F_clean = F[valid_rows]
+        y_clean = y_true[valid_rows]
 
-        self.log_likelihoods = log_liks
+        if len(y_clean) < 5:
+            # Too few valid observations — fall back to uniform weights
+            K = len(self.model_names)
+            self.weights = {name: 1.0 / K for name in self.model_names}
+            self.sigmas = {name: float("nan") for name in self.model_names}
+            self.n_iter = 0
+            return self
 
-        # Compute weights using softmax
-        # Subtract max for numerical stability
-        max_ll = max(log_liks.values())
-        exp_ll = {name: np.exp(ll - max_ll) for name, ll in log_liks.items()}
-        total = sum(exp_ll.values())
-        self.weights = {name: w / total for name, w in exp_ll.items()}
+        # Multiple restarts to avoid local optima
+        best_log_lik = -np.inf
+        best_w, best_sigma = None, None
 
+        for _ in range(self.n_restarts):
+            w, sigma, log_lik, n_iter = self._em_single(y_clean, F_clean)
+            if log_lik > best_log_lik:
+                best_log_lik = log_lik
+                best_w = w
+                best_sigma = sigma
+                self.n_iter = n_iter
+
+        self.weights = dict(zip(self.model_names, best_w))
+        self.sigmas = dict(zip(self.model_names, best_sigma))
         return self
 
     def predict(self, predictions: Dict[str, np.ndarray]) -> np.ndarray:
@@ -105,12 +195,20 @@ class BayesianModelAveraging:
         return result
 
     def get_weights(self) -> Dict[str, float]:
-        """Return posterior weights.
+        """Return mixture weights.
 
         Returns:
             Dictionary mapping model names to weights.
         """
         return self.weights.copy()
+
+    def get_sigmas(self) -> Dict[str, float]:
+        """Return per-model error standard deviations.
+
+        Returns:
+            Dictionary mapping model names to sigma values.
+        """
+        return self.sigmas.copy()
 
 
 class StackingEnsemble:

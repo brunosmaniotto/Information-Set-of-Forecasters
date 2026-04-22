@@ -22,6 +22,7 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import numpy as np
 import pandas as pd
 
 from .pipeline_tests import (
@@ -155,6 +156,7 @@ def prepare_test_data(
     """
     config = SURVEYS[survey_name]
     horizon = config["horizon"]
+    horizon_q = int(horizon.rstrip("q"))  # parse "4q" -> 4
 
     features_df = data["features"]
     surveys_df = data["surveys"]
@@ -166,20 +168,49 @@ def prepare_test_data(
     survey_valid = surveys_df[survey_name].dropna().index
     common_idx = features_df.index.intersection(survey_valid)
 
-    # Slice everything to common index
-    feature_cols = [c for c in features_df.columns if c != "date"]
-    X = features_df.loc[common_idx, feature_cols].values
-    feature_names = feature_cols
-    survey_forecast = surveys_df.loc[common_idx, survey_name].values
-
-    # Realized inflation
+    # Realized inflation at horizon h: y_t = pi_{t+h}.
+    # Priority: pre-computed realized_{h}q column, else shift cpi_headline_yoy
+    # forward by h quarters. In either case we also DROP cpi_headline_yoy and
+    # its lags from X, because y_t correlates mechanically with contemporaneous
+    # cpi_headline_yoy and (more importantly) some lagged columns are literally
+    # equal to y_t for some shifts (e.g., cpi_headline_yoy_L4Q == y_{t-4}).
+    # Without this guard Wave 4 degenerates into predicting a feature with
+    # itself; see Local/Sandbox/tvp_leakage_probe.py.
     realized_df = data["realized"]
     if realized_df is not None and f"realized_{horizon}" in realized_df.columns:
         y_realized = realized_df[f"realized_{horizon}"].reindex(common_idx).values
     elif "cpi_headline_yoy" in features_df.columns:
-        y_realized = features_df.loc[common_idx, "cpi_headline_yoy"].values
+        y_shifted = features_df["cpi_headline_yoy"].shift(-horizon_q)
+        y_realized = y_shifted.reindex(common_idx).values
     else:
         y_realized = None
+
+    # Drop cpi_headline_yoy family from X to prevent self-leakage.
+    feature_cols = [
+        c for c in features_df.columns
+        if c != "date" and not c.startswith("cpi_headline_yoy")
+    ]
+    X = features_df.loc[common_idx, feature_cols].values
+    feature_names = feature_cols
+    survey_forecast = surveys_df.loc[common_idx, survey_name].values
+
+    # Guard: detect if y_realized accidentally matches any column of X to
+    # float tolerance. This is what tripped TVP's RMSE to 5.3e-16 before the
+    # fix -- a silent regression here would make the whole Wave 4 analysis
+    # meaningless, so we prefer a loud failure.
+    if y_realized is not None:
+        y_finite = np.isfinite(y_realized)
+        for j, fname in enumerate(feature_names):
+            col = X[:, j]
+            mask = y_finite & np.isfinite(col)
+            if mask.sum() >= 10 and np.allclose(
+                y_realized[mask], col[mask], atol=1e-8, rtol=1e-6
+            ):
+                raise ValueError(
+                    f"Self-leakage in {survey_name}/{benchmark_name}: target "
+                    f"matches feature '{fname}' to float tolerance. Check "
+                    f"y_realized construction in prepare_test_data."
+                )
 
     # Benchmark forecast for gap
     benchmark_key = "ml_oracle" if benchmark_name == "oracle" else benchmark_name
@@ -249,6 +280,9 @@ def run_all_tests(
                     logger.warning(f"  Skipping: no realized inflation data")
                     continue
 
+                # Parse horizon string (e.g. "4q" -> 4) for HAC bandwidth
+                h_quarters = int(SURVEYS[survey_name]["horizon"].rstrip("q"))
+
                 # Test 1: Survey Value Test
                 logger.info("\n[Test 1: Survey Value Test]")
                 result_key = f"{survey_name}_{benchmark_name}_value"
@@ -259,6 +293,7 @@ def run_all_tests(
                     feature_names=test_data["feature_names"],
                     survey_name=survey_name,
                     models=models,
+                    h_quarters=h_quarters,
                 )
                 logger.info(f"  Conclusion: {all_results[result_key].conclusion}")
 
@@ -273,6 +308,7 @@ def run_all_tests(
                         feature_names=test_data["feature_names"],
                         survey_name=f"{survey_name}_gap_{benchmark_name}",
                         models=models,
+                        h_quarters=h_quarters,
                     )
                     logger.info(f"  Conclusion: {all_results[result_key].conclusion}")
 
@@ -344,17 +380,23 @@ def run_cross_survey(
     mich_valid = surveys_df["michigan_1yr"].dropna().index
     common_idx = features_df.index.intersection(spf_valid).intersection(mich_valid)
 
-    feature_cols = [c for c in features_df.columns if c != "date"]
+    # Drop cpi_headline_yoy family from features (see prepare_test_data for
+    # rationale: it's mechanically related to the forward-shifted target).
+    feature_cols = [
+        c for c in features_df.columns
+        if c != "date" and not c.startswith("cpi_headline_yoy")
+    ]
     X = features_df.loc[common_idx, feature_cols].values
 
     spf_forecast = surveys_df.loc[common_idx, "spf_1yr"].values
     michigan_forecast = surveys_df.loc[common_idx, "michigan_1yr"].values
 
-    # Get realized inflation (aligned to common index)
+    # Get realized inflation (h=4 quarters ahead for the 1-year horizon)
     if data["realized"] is not None and "realized_4q" in data["realized"].columns:
         y_realized = data["realized"]["realized_4q"].reindex(common_idx).values
     elif "cpi_headline_yoy" in features_df.columns:
-        y_realized = features_df.loc[common_idx, "cpi_headline_yoy"].values
+        y_shifted = features_df["cpi_headline_yoy"].shift(-4)
+        y_realized = y_shifted.reindex(common_idx).values
     else:
         y_realized = None
 
@@ -362,6 +404,8 @@ def run_cross_survey(
         logger.error("Missing realized inflation for cross-survey test")
         return {}
 
+    # Cross-survey test is run on the 1-year horizon (4 quarters), so pass
+    # h_quarters=4 to the Diebold-Mariano HAC correction.
     results = cross_survey_test(
         X=X,
         y_realized=y_realized,
@@ -371,6 +415,7 @@ def run_cross_survey(
         survey1_name="spf_1yr",
         survey2_name="michigan_1yr",
         models=models,
+        h_quarters=4,
     )
 
     # Save results
@@ -430,6 +475,7 @@ def run_single_target(
             logger.warning(f"No realized inflation data for {survey}")
             return None
 
+        h_quarters = int(SURVEYS[survey]["horizon"].rstrip("q"))
         result = survey_value_test(
             X=test_data["X"],
             y_realized=test_data["y_realized"],
@@ -437,6 +483,7 @@ def run_single_target(
             feature_names=test_data["feature_names"],
             survey_name=survey,
             models=models,
+            h_quarters=h_quarters,
         )
 
     elif target_name.startswith("private_info_orthog_"):
@@ -454,6 +501,7 @@ def run_single_target(
             logger.warning(f"Missing data for orthogonalized test: {survey}/{benchmark}")
             return None
 
+        h_quarters = int(SURVEYS[survey]["horizon"].rstrip("q"))
         result = orthogonalized_test(
             X=test_data["X"],
             y_realized=test_data["y_realized"],
@@ -461,6 +509,7 @@ def run_single_target(
             feature_names=test_data["feature_names"],
             survey_name=f"{survey}_gap_{benchmark}",
             models=models,
+            h_quarters=h_quarters,
         )
 
     elif target_name.startswith("private_info_cross_"):

@@ -1,5 +1,7 @@
 """Tests for Private Information tests (Section 4)."""
 
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
@@ -15,6 +17,69 @@ from Code.Section_Specific.private_info import (
     ConstrainedCombinationResult,
     OrthogonalizedResult,
 )
+from Code.Section_Specific.private_info.pipeline_tests import (
+    run_single_model_comparison,
+    survey_value_test,
+)
+
+
+class TestHorizonThreading:
+    """h_quarters must flow from the entry point into diebold_mariano_test."""
+
+    def test_run_single_model_comparison_passes_horizon(self):
+        """run_single_model_comparison must call DM with h=h_quarters."""
+        rng = np.random.default_rng(0)
+        n = 60
+        X = rng.standard_normal((n, 3))
+        y = X[:, 0] + rng.standard_normal(n)
+        feature_names = ["a", "b", "c"]
+
+        with patch(
+            "Code.Section_Specific.private_info.pipeline_tests.diebold_mariano_test",
+            return_value=(0.0, 1.0),
+        ) as mock_dm:
+            run_single_model_comparison(
+                model_name="ridge",
+                X_without=X,
+                X_with=X,
+                y=y,
+                feature_names_without=feature_names,
+                feature_names_with=feature_names,
+                survey_feature_name="a",
+                h_quarters=4,
+            )
+            assert mock_dm.called
+            kwargs = mock_dm.call_args.kwargs
+            args = mock_dm.call_args.args
+            h_passed = kwargs.get("h", args[2] if len(args) >= 3 else None)
+            assert h_passed == 4, f"expected h=4 passed to DM, got {h_passed}"
+
+    def test_survey_value_test_threads_horizon(self):
+        """survey_value_test passes h_quarters down to DM."""
+        rng = np.random.default_rng(1)
+        n = 60
+        X = rng.standard_normal((n, 3))
+        y = X[:, 0] + rng.standard_normal(n)
+        survey = X[:, 0] + rng.standard_normal(n) * 0.5
+
+        with patch(
+            "Code.Section_Specific.private_info.pipeline_tests.diebold_mariano_test",
+            return_value=(0.0, 1.0),
+        ) as mock_dm:
+            survey_value_test(
+                X=X,
+                y_realized=y,
+                survey_forecast=survey,
+                feature_names=["a", "b", "c"],
+                survey_name="s",
+                models=["ridge"],
+                h_quarters=20,
+            )
+            assert mock_dm.called
+            kwargs = mock_dm.call_args.kwargs
+            args = mock_dm.call_args.args
+            h_passed = kwargs.get("h", args[2] if len(args) >= 3 else None)
+            assert h_passed == 20
 
 
 @pytest.fixture

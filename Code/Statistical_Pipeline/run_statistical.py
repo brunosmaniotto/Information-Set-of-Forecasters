@@ -25,12 +25,148 @@ from ..Utils.results import (
 from ..Utils.io import save_json, load_json
 from ..Utils.logging import setup_logger
 
-from .tests_stat.diebold_mariano import dm_test
-from .tests_stat.giacomini_white import gw_test_simple
+from .tests_stat.diebold_mariano import (
+    dm_test,
+    holm_adjust_pvalue_matrix,
+    bh_adjust_pvalue_matrix,
+)
+from .tests_stat.giacomini_white import gw_test, gw_test_from_d
 from .tests_stat.mcs import mcs_test
 from .tests_stat.spa import spa_test
 
 logger = logging.getLogger(__name__)
+
+
+# ----- GW conditioning-variable assembly -----------------------------------
+
+# Quarterly NBER recession indicator from FRED USREC, cached across calls.
+_USREC_CACHE: Optional[pd.Series] = None
+# Features DataFrame indexed by quarter, cached.
+_FEATURES_CACHE: Optional[pd.DataFrame] = None
+# Path to a pre-fetched USREC series. Falls back to in-pipeline construction
+# from FRED if missing (Local/Sandbox script downloads it once).
+USREC_CACHE_PATHS = (
+    Path("Local/Sandbox/usrec_monthly.csv"),
+    Path("Input/Data/processed/usrec_monthly.csv"),
+)
+
+
+def _load_usrec_quarterly() -> pd.Series:
+    global _USREC_CACHE
+    if _USREC_CACHE is not None:
+        return _USREC_CACHE
+    for p in USREC_CACHE_PATHS:
+        if p.exists():
+            df = pd.read_csv(p, parse_dates=["date"])
+            df["quarter"] = df["date"].dt.to_period("Q")
+            _USREC_CACHE = df.groupby("quarter")["usrec"].max().astype(float)
+            return _USREC_CACHE
+    raise FileNotFoundError(
+        f"USREC cache not found at {USREC_CACHE_PATHS}; download via "
+        "Local/Sandbox/gw_conditional_sandbox.py or Input/Data download script."
+    )
+
+
+def _load_features() -> pd.DataFrame:
+    global _FEATURES_CACHE
+    if _FEATURES_CACHE is None:
+        df = pd.read_csv(Path("Input/Data/processed/features_imputed.csv"),
+                         parse_dates=["date"])
+        df["quarter"] = df["date"].dt.to_period("Q")
+        _FEATURES_CACHE = df.set_index("quarter")
+    return _FEATURES_CACHE
+
+
+def _standardize(Z: np.ndarray) -> np.ndarray:
+    mu = np.nanmean(Z, axis=0)
+    sd = np.nanstd(Z, axis=0)
+    sd = np.where(sd == 0, 1.0, sd)
+    return (Z - mu) / sd
+
+
+def build_gw_state(eval_dates) -> dict:
+    """Assemble all conditioning series needed by the four GW variants.
+
+    Returns:
+        dict with keys 'cpi' (n,), 'macro' (n, 4), 'rec' (n,), aligned to
+        eval_dates as PeriodIndex('Q'). Macro columns: cpi_headline_yoy,
+        output_gap_growth, yield_curve_10y_2y, oil_wti_yoy.
+    """
+    ei = pd.PeriodIndex(pd.to_datetime(list(eval_dates)), freq="Q")
+    feats = _load_features()
+    cpi = feats["cpi_headline_yoy"].reindex(ei).values
+    macro = feats[["cpi_headline_yoy", "output_gap_growth",
+                   "yield_curve_10y_2y", "oil_wti_yoy"]].reindex(ei).values
+    rec = _load_usrec_quarterly().reindex(ei).fillna(0).values
+    return {"cpi": cpi, "macro": macro, "rec": rec}
+
+
+def compute_gw_variants_matrix(
+    predictions: Dict[str, np.ndarray],
+    y_true: np.ndarray,
+    model_names: List[str],
+    state: dict,
+    hac_lags: int = 1,
+) -> Dict[str, pd.DataFrame]:
+    """Compute pairwise GW p-value matrices for all four conditioning variants.
+
+    Variants:
+      v1_lag      : const + d_{t-1}
+      v2_lag_nber : const + d_{t-1} + NBER recession dummy
+      v3_lag_cpi  : const + d_{t-1} + standardized CPI YoY (HEADLINE)
+      v4_lag_macro: const + d_{t-1} + std(CPI YoY, output gap growth,
+                                           10y-2y term spread, oil WTI YoY)
+
+    Returns:
+        Dict mapping variant name -> symmetric n_models x n_models DataFrame
+        of GW chi-squared p-values (1.0 on the diagonal).
+    """
+    n_models = len(model_names)
+    variants = ["v1_lag", "v2_lag_nber", "v3_lag_cpi", "v4_lag_macro"]
+    out = {v: np.ones((n_models, n_models)) for v in variants}
+
+    cpi = state["cpi"]
+    macro = state["macro"]
+    rec = state["rec"]
+
+    for i, mi in enumerate(model_names):
+        pred_i = predictions.get(mi)
+        if pred_i is None:
+            continue
+        for j, mj in enumerate(model_names):
+            if j <= i:
+                continue
+            pred_j = predictions.get(mj)
+            if pred_j is None:
+                continue
+            d = (y_true - pred_i) ** 2 - (y_true - pred_j) ** 2
+            if len(d) < 3:
+                continue
+            d_lag1 = d[:-1]
+            d_next = d[1:]
+            cpi_a, mac_a, rec_a = cpi[1:], macro[1:], rec[1:]
+
+            # gw_test_from_d prepends the constant, so passing Z directly
+            # gives h = (1, Z).
+            Z1 = d_lag1[:, None]
+            Z2 = np.column_stack([d_lag1, rec_a])
+            Z3 = np.column_stack([d_lag1, _standardize(cpi_a.reshape(-1, 1)).ravel()])
+            Z4 = np.column_stack([d_lag1, _standardize(mac_a)])
+
+            for vname, Z in [("v1_lag", Z1), ("v2_lag_nber", Z2),
+                             ("v3_lag_cpi", Z3), ("v4_lag_macro", Z4)]:
+                mask = np.all(np.isfinite(Z), axis=1)
+                if mask.sum() < 10:
+                    continue
+                try:
+                    r = gw_test_from_d(d_next[mask], Z[mask], hac_lags=hac_lags)
+                    out[vname][i, j] = r.p_value
+                    out[vname][j, i] = r.p_value
+                except Exception as e:
+                    logger.warning(f"GW {vname} failed for {mi} vs {mj}: {e}")
+
+    return {v: pd.DataFrame(out[v], index=model_names, columns=model_names)
+            for v in variants}
 
 
 def compute_dm_matrix(
@@ -175,56 +311,68 @@ def run_target_statistical(
                 y_true=y_eval,
                 model_names=base_models,
             )
+            dm_matrix_holm = holm_adjust_pvalue_matrix(dm_matrix)
+            dm_matrix_bh = bh_adjust_pvalue_matrix(dm_matrix)
 
             dm_matrix.to_csv(target_output / "dm_matrix.csv")
+            dm_matrix_holm.to_csv(target_output / "dm_matrix_holm.csv")
+            dm_matrix_bh.to_csv(target_output / "dm_matrix_bh.csv")
             summary["dm_test"] = {
                 "status": "success",
-                "n_significant_5pct": int((dm_matrix < 0.05).sum().sum() / 2),
+                "n_significant_5pct_raw": int((dm_matrix < 0.05).sum().sum() / 2),
+                "n_significant_5pct_holm": int((dm_matrix_holm < 0.05).sum().sum() / 2),
+                "n_significant_5pct_bh": int((dm_matrix_bh < 0.05).sum().sum() / 2),
             }
-            logger.info(f"    Saved DM matrix")
+            logger.info(f"    Saved DM matrix (raw + Holm + BH)")
 
         except Exception as e:
             logger.error(f"  DM test failed: {e}")
             summary["dm_test"] = {"status": "failed", "error": str(e)}
 
-    # Giacomini-White pairwise tests (conditional predictive ability)
+    # Giacomini-White conditional predictive ability tests (4 variants).
+    # v3 (lag + CPI) is the headline; v1/v2/v4 reported alongside as
+    # robustness. HAC bandwidth = 1 (matches DM's q=h=1 convention).
     if not skip_gw and len(base_models) >= 2:
-        logger.info(f"  Computing GW test matrix ({len(base_models)} models)...")
+        logger.info(f"  Computing GW 4-variant matrices ({len(base_models)} models)...")
         try:
-            n_models = len(base_models)
-            gw_pvalues = np.ones((n_models, n_models))
+            from ..Orchestration.run_all import (
+                load_data, prepare_data_for_target, TUNING_END_RATIO
+            )
+            features_df, targets_df = load_data(Path("Input/Data/processed"))
+            _, _, eval_dates_full, _ = prepare_data_for_target(
+                features_df, targets_df, target_name
+            )
+            n_tune = int(len(eval_dates_full) * TUNING_END_RATIO)
+            eval_dates = eval_dates_full[n_tune:]
 
-            for i, model_i in enumerate(base_models):
-                for j, model_j in enumerate(base_models):
-                    if i >= j:  # Skip diagonal and lower triangle
-                        continue
+            state = build_gw_state(eval_dates)
+            gw_mats = compute_gw_variants_matrix(
+                predictions=predictions,
+                y_true=y_eval,
+                model_names=base_models,
+                state=state,
+                hac_lags=1,
+            )
 
-                    pred_i = predictions.get(model_i)
-                    pred_j = predictions.get(model_j)
+            counts_raw, counts_holm, counts_bh = {}, {}, {}
+            for vname, M in gw_mats.items():
+                M_holm = holm_adjust_pvalue_matrix(M)
+                M_bh = bh_adjust_pvalue_matrix(M)
+                M.to_csv(target_output / f"gw_matrix_{vname}.csv")
+                M_holm.to_csv(target_output / f"gw_matrix_{vname}_holm.csv")
+                M_bh.to_csv(target_output / f"gw_matrix_{vname}_bh.csv")
+                counts_raw[vname] = int((M < 0.05).sum().sum() / 2)
+                counts_holm[vname] = int((M_holm < 0.05).sum().sum() / 2)
+                counts_bh[vname] = int((M_bh < 0.05).sum().sum() / 2)
 
-                    if pred_i is None or pred_j is None:
-                        continue
-
-                    try:
-                        result = gw_test_simple(
-                            y_true=y_eval,
-                            pred1=pred_i,
-                            pred2=pred_j,
-                            model1_name=model_i,
-                            model2_name=model_j,
-                        )
-                        gw_pvalues[i, j] = result.p_value
-                        gw_pvalues[j, i] = result.p_value  # Symmetric
-                    except Exception as e:
-                        logger.warning(f"GW test failed for {model_i} vs {model_j}: {e}")
-
-            gw_matrix = pd.DataFrame(gw_pvalues, index=base_models, columns=base_models)
-            gw_matrix.to_csv(target_output / "gw_matrix.csv")
             summary["gw_test"] = {
                 "status": "success",
-                "n_significant_5pct": int((gw_matrix < 0.05).sum().sum() / 2),
+                "headline_variant": "v3_lag_cpi",
+                "n_significant_5pct_raw":  counts_raw,
+                "n_significant_5pct_holm": counts_holm,
+                "n_significant_5pct_bh":   counts_bh,
             }
-            logger.info(f"    Saved GW matrix")
+            logger.info(f"    Saved 12 GW matrices (4 variants x raw/Holm/BH)")
 
         except Exception as e:
             logger.error(f"  GW test failed: {e}")
@@ -340,10 +488,17 @@ def aggregate_results(output_dir: Path) -> pd.DataFrame:
             }
 
             if "dm_test" in summary:
-                row["dm_n_significant"] = summary["dm_test"].get("n_significant_5pct")
+                row["dm_n_significant_raw"] = summary["dm_test"].get("n_significant_5pct_raw")
+                row["dm_n_significant_holm"] = summary["dm_test"].get("n_significant_5pct_holm")
+                row["dm_n_significant_bh"] = summary["dm_test"].get("n_significant_5pct_bh")
 
-            if "gw_test" in summary:
-                row["gw_n_significant"] = summary["gw_test"].get("n_significant_5pct")
+            if "gw_test" in summary and summary["gw_test"].get("status") == "success":
+                # v3 (lag + CPI) is the headline; raw + Holm + BH for all 4.
+                gw_t = summary["gw_test"]
+                for v in ("v1_lag", "v2_lag_nber", "v3_lag_cpi", "v4_lag_macro"):
+                    for adj in ("raw", "holm", "bh"):
+                        col = f"gw_n_significant_{v}_{adj}"
+                        row[col] = gw_t.get(f"n_significant_5pct_{adj}", {}).get(v)
 
             if "mcs" in summary:
                 row["mcs_size"] = summary["mcs"].get("n_in_set")

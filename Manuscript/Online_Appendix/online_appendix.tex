@@ -94,7 +94,7 @@ AR(1)         & 0.834 & 0.363 & 0.344 & 0.449 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. Models grouped by family. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -141,7 +141,7 @@ AR(1)         & 1.539 & 2.243 & 2.071 & 1.946 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Expected change defined as survey median minus current realized inflation. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}\_expected\_change/summary.json}}
 \end{table}
@@ -183,7 +183,7 @@ AR(1)         & 1.000$^{*}$ & 0.011 & 0.011 & 0.017 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -221,7 +221,7 @@ AR(1)         & 0.113$^{*}$ & 0.015 & 0.011 & 0.008 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}\_expected\_change/mcs\_result.json}}
 \end{table}
@@ -277,7 +277,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year} & & \multicolumn{2}{c}{SPF 10-Year} \
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -329,7 +329,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year} & & \multicolumn{2}{c}{SPF 10-Year} \
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean decrease in negative RMSE from 10 random permutations, averaged across top 3 models per target. --- indicates fewer than 10 features with positive importance. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -348,18 +348,18 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year} & & \multicolumn{2}{c}{SPF 10-Year} \
 Test & Target & \makecell{Models\\Improved} & \makecell{Sig.\ at\\$p < 0.10$} & \makecell{Mean RMSE\\$\Delta$\%} & \makecell{Best Model\\($\Delta$\%, $p$)} \\
 \midrule
 \multicolumn{6}{l}{\textit{Value tests: does adding the other survey's median improve predictions?}} \\
-SPF $\to$ Michigan  & michigan\_1yr & 2/18 & 1/18 & $+$0.13\% & RF ($+$2.24\%, $p$=0.072) \\
-Michigan $\to$ SPF  & spf\_1yr      & 2/18 & 1/18 & $+$0.14\% & RF ($+$1.70\%, $p$=0.048) \\
+SPF $\to$ Michigan  & michigan\_1yr & 3/18 & 1/18 & $-$0.01\% & Ridge ($+$6.39\%, $p$=0.099) \\
+Michigan $\to$ SPF  & spf\_1yr      & 1/18 & 0/18 & $-$0.04\% & Ridge ($+$0.05\%, $p$=0.856) \\
 \addlinespace
 \multicolumn{6}{l}{\textit{Orthogonality tests: does the residualized survey component predict the other?}} \\
-SPF resid.\ $\to$ Michigan  & michigan\_1yr & 1/18 & 0/18 & $-$0.01\% & Ridge ($+$0.02\%, $p$=0.977) \\
-Michigan resid.\ $\to$ SPF  & spf\_1yr      & 1/18 & 0/18 & $-$0.00\% & Ridge ($+$0.77\%, $p$=0.716) \\
+SPF resid.\ $\to$ Michigan  & michigan\_1yr & 4/18 & 1/18 & $+$0.01\% & Ridge ($+$6.85\%, $p$=0.098) \\
+Michigan resid.\ $\to$ SPF  & spf\_1yr      & 2/18 & 0/18 & $-$0.01\% & Ridge ($+$0.54\%, $p$=0.313) \\
 \bottomrule
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
-\parbox{\textwidth}{\small \textit{Notes:} Value tests add the other survey's median as an additional feature. Orthogonality tests first residualize the survey median against the 234 macro features via Ridge regression, then test whether the residual adds predictive content. Significance assessed by two-sided Diebold-Mariano test. RF = Random Forest. \\[2pt]
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Value tests add the other survey's median as an additional feature. Orthogonality tests first residualize the survey median against the 234 macro features via Ridge regression, then test whether the residual adds predictive content. Significance assessed by two-sided Diebold-Mariano test. \\[2pt]
 \textit{Output:} \texttt{Output/SectionSpecific/private\_info\_pipeline/cross\_survey\_detailed.json}}
 \end{table}
 
@@ -412,7 +412,7 @@ AR(1)         & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
 \textit{Output:} \texttt{Output/Factor\_Pipeline/factor\_sufficiency\_\{target\}.json}}
 \end{table}
@@ -423,7 +423,7 @@ AR(1)         & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 
 \begin{table}[H]
 \centering
-\caption{Distributed lag half-lives: expectation level targets.}\label{tab:oa_halflives}
+\caption{Target persistence and feature-level distributed lag half-lives: expectation level targets.}\label{tab:oa_halflives}
 \begin{threeparttable}
 \scriptsize
 \begin{tabular}{@{}lcccc@{}}
@@ -447,8 +447,8 @@ Feature 10& PCE headline: 0 & Treasury 10Y: 1 & Treasury 10Y: 3 & CPI core: 4 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
-\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the lag $h^*$ at which the cumulative distributed lag coefficient reaches 50\% of its long-run total. Feature-level half-lives computed from Ridge-regularized distributed lag models with up to 8 quarterly lags. 0 = immediate absorption. \\[2pt]
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the AR-implied half-life $h = \log(0.5)/\log(\rho)$, where $\rho = \sum_i \hat\phi_i$ is the sum of autoregressive coefficients from an AR($p$) model with $p$ selected by BIC over $p \in \{1, \ldots, 8\}$. Feature-level half-lives are computed from Ridge-regularized distributed lag models with up to 8 quarterly lags (cumulative coefficient crosses 50\% of its long-run total at the reported lag); 0 = immediate absorption. The two estimators answer distinct questions: the AR-implied half-life measures persistence of the target's own dynamics, while feature-level half-lives measure the speed at which each feature's cumulative effect propagates into the target. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
@@ -486,7 +486,7 @@ Treasury 2Y (L1Q)     & $-$0.216 & PCE core              & $-$2.53  \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean coefficients from Kalman filter TVP model with random-walk state evolution ($\beta_t = \beta_{t-1} + w_t$, $\text{Var}(w_t) = 0.01 \cdot I$). Features are the top predictors identified by absolute correlation with the target, computed on the tuning sample. Coefficients averaged over the full sample (1992Q1--2024Q4). \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/tvp/kalman\_coefs.csv}}
 \end{table}
@@ -524,7 +524,7 @@ Modal break era     & 2008--10 & 2008--10 & 2008--10 & 2020 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. All TVP coefficient $p$-values $< 10^{-10}$. \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -561,7 +561,7 @@ Rank & \multicolumn{2}{c}{Michigan 1-Year EC} & & \multicolumn{2}{c}{SPF 1-Year 
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} EC = expected change (survey median minus current realized inflation). \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -591,7 +591,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year EC} & & \multicolumn{2}{c}{SPF 10-Year
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} EC = expected change. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -639,7 +639,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year EC} & & \multicolumn{2}{c}{SPF 10-Year
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean decrease in negative RMSE from 10 random permutations, averaged across top 3 models per target. --- indicates fewer features with positive importance. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -699,7 +699,7 @@ AR(1) & 1.976 & 1.669 & 2.311 & 1.121 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -747,7 +747,7 @@ AR(1) & \textbf{0.356} & 0.159 & 0.191 & 0.191 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -795,7 +795,7 @@ AR(1) & 2.363 & 2.824 & 2.805 & 3.193 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Expected change error = survey expected change minus realized change. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -837,7 +837,7 @@ AR(1) & 1.000$^{*}$ & --- & 0.033 & --- \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -875,7 +875,7 @@ AR(1) & 0.085 & 0.013 & 0.021 & 0.019 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -913,7 +913,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -947,7 +947,7 @@ Rank & \multicolumn{2}{c}{Michigan 1-Year Error} & & \multicolumn{2}{c}{SPF 1-Ye
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -977,7 +977,7 @@ Rank & \multicolumn{2}{c}{Michigan 5-Year Error} & & \multicolumn{2}{c}{SPF 10-Y
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -1032,7 +1032,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Factor\_Pipeline/factor\_sufficiency\_\{target\}.json}}
 \end{table}
@@ -1043,7 +1043,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 
 \begin{table}[H]
 \centering
-\caption{Distributed lag half-lives: forecast error targets.}\label{tab:oa_halflives_errors}
+\caption{Target AR-implied half-lives: forecast error targets.}\label{tab:oa_halflives_errors}
 \begin{threeparttable}
 \scriptsize
 \begin{tabular}{@{}lcccc@{}}
@@ -1055,8 +1055,8 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
-\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the lag at which the cumulative distributed lag coefficient reaches 50\% of its long-run total. \\[2pt]
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the AR-implied half-life $h = \log(0.5)/\log(\rho)$, where $\rho = \sum_i \hat\phi_i$ is the sum of autoregressive coefficients from an AR($p$) model with $p$ selected by BIC over $p \in \{1, \ldots, 8\}$. Values above the AR lag order (e.g., Michigan 5yr at 46 quarters) indicate near-unit-root persistence ($\hat\rho \approx 0.985$) and should be read as ``decay slower than a decade,'' not as a precise point estimate. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
@@ -1089,7 +1089,7 @@ Significant breaks & 11/11 & 10/11 & 11/11 & 11/11 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -1119,7 +1119,7 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -1180,7 +1180,7 @@ AR(1) & 1.635 & 3.140 & 2.179 & 1.424 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Gap = survey expectation minus ML Oracle forecast. See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -1228,7 +1228,7 @@ AR(1) & 0.904 & 0.960 & 0.468 & 2.034 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Gap = survey expectation minus PC-BMA forecast. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -1276,7 +1276,7 @@ AR(1) & 0.917 & 0.361 & \textbf{0.651} & 0.425 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Gap = survey expectation minus BVAR forecast. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -1324,7 +1324,7 @@ AR(1) & 2.760 & 5.814 & 3.250 & 4.428 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Gap = survey expected change minus Oracle expected change. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -1366,7 +1366,7 @@ AR(1) & 0.043 & 0.001 & 0.027 & 0.009 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -1404,7 +1404,7 @@ AR(1) & 1.000$^{*}$ & 0.011 & 1.000$^{*}$ & 1.000$^{*}$ \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -1442,7 +1442,7 @@ AR(1) & 0.046 & --- & 0.025 & 0.003 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -1476,7 +1476,7 @@ Rank & \multicolumn{2}{c}{Michigan 1yr Oracle Gap} & & \multicolumn{2}{c}{SPF 1y
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -1506,7 +1506,7 @@ Rank & \multicolumn{2}{c}{Michigan 1yr BVAR Gap} & & \multicolumn{2}{c}{SPF 1yr 
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -1531,7 +1531,7 @@ Rank & \multicolumn{2}{c}{Michigan 5yr Oracle Gap} & & \multicolumn{2}{c}{SPF 10
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Long-horizon Oracle gaps shift toward structural variables. The Michigan 5-year gap loads on the unemployment rate and shelter CPI alongside demand variables, while the SPF 10-year gap loads on CPI energy, policy uncertainty, and the headline--core inflation spread. Top 3 models: BSTS, LLT, UCM for both targets. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -1565,7 +1565,7 @@ Significant breaks & 11/11 & 11/11 & 8/11 & 11/11 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above. \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -1595,7 +1595,7 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -1628,14 +1628,14 @@ Half-life (Q) & 2.37 & 12.52 & 3.30 & 8.24 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Persistence is the AR(1) coefficient from BIC-selected autoregressive models (effective persistence for AR(2) where BIC selects lag order 2). Half-life is the number of quarters for the target to close half the distance to its long-run mean. PC-BMA gaps are the most persistent at every horizon, with Michigan 5-year reaching a half-life of 12.5 quarters. Oracle gaps are intermediate and BVAR gaps the least persistent, consistent with the benchmark hierarchy documented in the text. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Distributed lag half-lives (top features): Oracle gap targets.}\label{tab:oa_halflives_oracle_gaps}
+\caption{Target persistence and feature-level distributed lag half-lives: Oracle gap targets.}\label{tab:oa_halflives_oracle_gaps}
 \begin{threeparttable}
 \scriptsize
 \begin{tabular}{@{}lcccc@{}}
@@ -1654,8 +1654,8 @@ Feature 5 & CPI core vol.: 7 & Unemp.\ (L1Q): 3 & GDP vol.: 0 & Oil WTI: 4 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
-\parbox{\textwidth}{\small \textit{Notes:} Feature-level half-lives computed from Ridge-regularized distributed lag models with up to 8 quarterly lags. Short-horizon gaps load on wages and volatility measures (immediate absorption), while long-horizon gaps load on structural labor market indicators (NAIRU, unemployment) and interest rates with 3--7 quarter memory. \\[2pt]
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the AR-implied half-life $h = \log(0.5)/\log(\rho)$, where $\rho = \sum_i \hat\phi_i$ is the sum of autoregressive coefficients from an AR($p$) model with $p$ selected by BIC over $p \in \{1, \ldots, 8\}$. Feature-level half-lives are computed from Ridge-regularized distributed lag models with up to 8 quarterly lags, so feature values are bounded above by 8 quarters. Short-horizon gaps load on wages and volatility measures (immediate absorption), while long-horizon gaps load on structural labor market indicators (NAIRU, unemployment) and interest rates with 3--7 quarter memory. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
@@ -1715,7 +1715,7 @@ AR(1) & 1.664 & 2.900 & 0.869 & 2.494 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Disagreement = cross-sectional IQR or STD of individual Michigan Survey responses. See Conventions above. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -1763,7 +1763,7 @@ AR(1) & 0.184 & 0.274 & 0.187 & 0.200 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Disagreement = cross-sectional IQR or STD of individual SPF responses. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -1811,7 +1811,7 @@ AR(1) & 0.669 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Gap = Michigan median minus SPF median at 1-year horizon. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -1853,7 +1853,7 @@ AR(1) & 0.032 & --- & --- & 0.020 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -1891,7 +1891,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & --- & 0.009 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -1925,7 +1925,7 @@ Rank & \multicolumn{2}{c}{Michigan 1yr STD} & & \multicolumn{2}{c}{Michigan 5yr 
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Notation follows the Conventions subsection. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -1955,7 +1955,7 @@ Rank & \multicolumn{2}{c}{SPF 1yr IQR} & & \multicolumn{2}{c}{SPF 10yr IQR} \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -1989,7 +1989,7 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -2019,7 +2019,7 @@ Significant breaks & 11/11 & 11/11 & 11/11 & 11/11 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above. 1,000 posterior draws for TVP breaks. \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -2055,14 +2055,14 @@ Michigan $-$ SPF & 0.735 & 2.26 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Persistence is the AR(1) coefficient from BIC-selected autoregressive models. Michigan 5yr STD failed the persistence estimation due to insufficient residual variation. Michigan 1yr STD has a near-unit-root persistence (0.979), consistent with the body text finding that tails of the household distribution are stickier than the core. SPF 1yr IQR has the shortest half-life (1.06 quarters), reflecting the transient nature of short-horizon professional disagreement. --- indicates estimation failure. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Top feature distributed lag half-lives: disagreement targets.}\label{tab:oa_halflives_disag}
+\caption{Target persistence and feature-level distributed lag half-lives: disagreement targets.}\label{tab:oa_halflives_disag}
 \begin{threeparttable}
 \footnotesize
 \begin{tabular}{@{}lcccc@{}}
@@ -2081,8 +2081,8 @@ Feature 5 & Wages (L4Q): 2 & CPI core MA: 1 & Sent.\ z-score: 7 & NAIRU: 1 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
-\parbox{\textwidth}{\small \textit{Notes:} Feature-level half-lives computed from Ridge-regularized distributed lag models with up to 8 quarterly lags. Michigan disagreement loads on inflation measures (CPI core, PCE) and wage dynamics. SPF short-horizon disagreement loads on sentiment and food prices (immediate absorption). SPF long-horizon disagreement loads on structural labor market indicators. \\[2pt]
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the AR-implied half-life $h = \log(0.5)/\log(\rho)$, where $\rho = \sum_i \hat\phi_i$ is the sum of autoregressive coefficients from an AR($p$) model with $p$ selected by BIC over $p \in \{1, \ldots, 8\}$. Feature-level half-lives are computed from Ridge-regularized distributed lag models with up to 8 quarterly lags, so feature values are bounded above by 8 quarters. Michigan disagreement loads on inflation measures (CPI core, PCE) and wage dynamics. SPF short-horizon disagreement loads on sentiment and food prices (immediate absorption). SPF long-horizon disagreement loads on structural labor market indicators. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
@@ -2142,7 +2142,7 @@ AR(1) & 1.195 & 1.470 & 1.622 & 1.698 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Slope = consensus nowcast minus consensus at longer horizon. See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2190,7 +2190,7 @@ AR(1) & 0.371 & 0.729 & 0.427 & 0.801 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Representative subset of interior slopes. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2242,7 +2242,7 @@ AR(1) & 0.741 & 0.507 & 0.292 & 0.250 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 = SPF forecasts for nowcast through 3 quarters ahead. CPI1 omitted (degenerate). Notation follows the Conventions subsection. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2290,7 +2290,7 @@ AR(1) & 0.535 & 0.487 & 0.380 & 0.303 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 = SPF forecasts for nowcast through 3 quarters ahead. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2344,7 +2344,7 @@ AR(1) & 0.671 & 0.676 & 0.711 & 0.784 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Disagreement slope = IQR at shorter horizon minus IQR at longer horizon. See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2392,7 +2392,7 @@ AR(1) & 0.432 & 0.419 & 0.458 & 0.577 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Disagreement slope = STD at shorter horizon minus STD at longer horizon. \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2440,7 +2440,7 @@ AR(1) & 0.299 & 0.530 & 0.319 & 0.201 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Representative subset of interior disagreement slopes (IQR). \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2488,7 +2488,7 @@ AR(1) & 0.171 & 0.492 & 0.388 & 0.265 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Representative subset of interior disagreement slopes (STD). \\[2pt]
 \textit{Output:} \texttt{Output/Forecasting/\{target\}/summary.json}}
 \end{table}
@@ -2528,7 +2528,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -2566,7 +2566,7 @@ AR(1) & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ & 1.000$^{*}$ \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions above for notation. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -2610,7 +2610,7 @@ AR(1) & 1.000$^{*}$ & 0.037 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} See Conventions for notation. The 2Q$-$10Y MCS retains only BSTS, LLT, UCM, and Random Forest, consistent with the body text finding that state-space models dominate long-range slope prediction. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -2639,7 +2639,7 @@ Eliminated & TVP, XGB & MS & Rolling ENet & TVP \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 correspond to SPF forecasts from the nowcast through 3 quarters ahead. All MCS sizes are at least 14, indicating weak statistical discrimination among models for horizon disagreement. Markov Switching and TVP are the most frequently eliminated models. MS = Markov Switching, RW = Random Walk, HM = Historical Mean, XGB = XGBoost. \\[2pt]
 \textit{Output:} \texttt{Output/Statistical/\{target\}/mcs\_result.json}}
 \end{table}
@@ -2680,7 +2680,7 @@ Policy uncert.\ vol.\ (12m) & 0.279 & VIX & 0.146 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. QoQ = quarter-over-quarter change. YoY = year-over-year change. L1Q/L4Q = lagged 1/4 quarters. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/shap/spf\_slope\_*/}}
 \end{table}
@@ -2721,7 +2721,7 @@ Policy uncert.\ z-score & 0.015 & CPI energy (YoY) & 0.037 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Mean absolute SHAP values averaged across the top 3 models for each target. CPI3 IQR (1Q ahead) omitted due to model-specific scale heterogeneity among the top 3 performers. The rotation from energy/trade uncertainty (CPI2) to labor market fundamentals and housing (CPI5) mirrors the channel rotation documented in Section~7 of the main text. \\[2pt]
 \textit{Output:} \texttt{Output/Interpretability/summaries/\{target\}\_summary.json}}
 \end{table}
@@ -2755,7 +2755,7 @@ CPI5 (3Q ahead) & 21.9 & 2020Q1 & 2020Q1 & No \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Sup-$F$ is the Bai-Perron sequential test statistic. BP Break reports the estimated break date. Var.\ Break reports the CUSUM-of-squares break date. Param.\ Break indicates whether Bayesian coefficient break detection finds significant instability ($p < 0.01$). \\[2pt]
 \textit{Output:} \texttt{Output/Breaks/\{target\}/summary.json}}
 \end{table}
@@ -2785,14 +2785,14 @@ Nowcast $-$ 1Y & 0.439 & 0.84 & 1 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Near-term slopes (nowcast$-$1Q, nowcast$-$1Y) are very transient, with half-lives under one quarter. Longer-range slopes (1Q$-$10Y, 2Q$-$10Y) are moderately persistent at 2.7--3.0 quarters, consistent with their loading on slow-moving real economy fundamentals. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Top feature distributed lag half-lives: expectation slopes.}\label{tab:oa_halflives_slopes}
+\caption{Target persistence and feature-level distributed lag half-lives: expectation slopes.}\label{tab:oa_halflives_slopes}
 \begin{threeparttable}
 \footnotesize
 \begin{tabular}{@{}lcccc@{}}
@@ -2811,8 +2811,8 @@ Feature 5 & Gasoline CPI: 2 & PPI commod.: 2 & CPI core: 3 & Yield curve: 1 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
-\parbox{\textwidth}{\small \textit{Notes:} Feature-level half-lives computed from Ridge-regularized distributed lag models. Short-horizon slopes load on energy prices with immediate or very fast absorption. Long-horizon slopes load on core inflation, the yield curve, and labor market variables with 2--6 quarter memory, consistent with slow information processing about structural determinants. \\[2pt]
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Target half-life is the AR-implied half-life $h = \log(0.5)/\log(\rho)$, where $\rho = \sum_i \hat\phi_i$ is the sum of autoregressive coefficients from an AR($p$) model with $p$ selected by BIC over $p \in \{1, \ldots, 8\}$. Feature-level half-lives are computed from Ridge-regularized distributed lag models with up to 8 quarterly lags, so feature values are bounded above by 8 quarters. Short-horizon slopes load on energy prices with immediate or very fast absorption. Long-horizon slopes load on core inflation, the yield curve, and labor market variables with 2--6 quarter memory, consistent with slow information processing about structural determinants. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
 
@@ -2831,7 +2831,7 @@ Half-life (Q) & 0.75 & 2.49 & 1.38 & 1.28 \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} CPI2--CPI5 correspond to SPF horizon-level disagreement (IQR) from the nowcast through 3 quarters ahead. CPI3 (1Q ahead) is the most persistent horizon, consistent with its position at the peak of the disagreement hump shape documented in Section~7 of the main text. CPI2 (nowcast) has the shortest half-life (0.75 quarters), reflecting rapid resolution of disagreement where current-quarter data is partially available. \\[2pt]
 \textit{Output:} \texttt{Output/Dynamics/\{target\}/summary.json}}
 \end{table}
@@ -2864,7 +2864,7 @@ Break Date & Targets & Economic Event \\
 \addlinespace
 \end{tabular}
 \end{threeparttable}
-\vspace{2pt}
+\vspace{10pt}
 \parbox{\textwidth}{\small \textit{Notes:} Counts report the number of targets whose Bai-Perron sequential test identifies a break within the indicated quarter(s). Targets may have multiple breaks.}
 \end{table}
 
@@ -2878,7 +2878,77 @@ Parameter instability is most prevalent for the targets furthest from raw expect
 
 \subsection{Superior Predictive Ability Tests}
 
-The \citet{Hansen2005SPA} test for superior predictive ability fails to reject the null for every target, with all $p$-values above 0.87. Even Michigan 5-year errors ($R^2 = 0.97$) produce a SPA $p$-value of 0.93. With only $T=40$ evaluation observations, the test lacks the power to crown a single best model. The MCS can trim inferior models, but the rankings are best read as ordinal.
+The \citet{Hansen2005SPA} test for superior predictive ability fails to reject the null for every target, with all $p$-values above 0.65 and a median of 0.97. Even Michigan 5-year errors ($R^2 = 0.97$) produce a SPA $p$-value of 0.98. With only $T=40$ evaluation observations, the test lacks the power to crown a single best model. The MCS can trim inferior models, but the rankings are best read as ordinal.
+
+\subsection{Pairwise Test Robustness: Holm vs Benjamini-Hochberg, and the Giacomini-White Conditioning Set}
+
+Table~\ref{tab:oa_dm_gw_robustness} aggregates pairwise model-comparison rejections across the full set of 125 targets. Each cell is the total number of significant model pairs at the 5\% level summed across targets, out of $125 \times {18 \choose 2} = 19{,}125$ pairs in total. The Diebold-Mariano test (with HAC bandwidth $q = h$, see the Statistical Comparison Tests subsection of the methodology appendix in the main paper) is paired with the four Giacomini-White conditioning sets described there.
+
+Two robustness exercises are reported. First, the headline figure for each test uses Holm-Bonferroni adjusted $p$-values across the 153 unique pairs per target; the third column reports the Benjamini-Hochberg adjustment, which controls the false discovery rate rather than the family-wise error rate and is therefore less conservative when many true alternatives exist. Across all five tests the BH count is roughly two to three times larger than the Holm count; the relative ordering across tests is unchanged, supporting the headline conclusions under either correction.
+
+Second, the four GW rows make the conditioning ladder explicit. The lag-only specification (V1) barely improves on DM, indicating that residual serial correlation in the loss differential alone is not the source of state-dependence. Adding a binary NBER recession indicator (V2) actually weakens the test relative to V1 because the extra degree of freedom is not compensated by sufficient additional power; a binary recession cut is too coarse. Adding the standardized year-on-year CPI inflation rate (V3, the headline) recovers and slightly exceeds V1, confirming that the inflation level is an informative state variable. Adding three further macro states---output-gap growth, the term spread, and oil-price changes (V4)---increases the rejection count materially, indicating that state-dependence in pairwise predictive performance is broader than inflation alone.
+
+\begin{table}[H]
+\centering
+\caption{Pairwise model-comparison rejections aggregated across all 125 targets.}\label{tab:oa_dm_gw_robustness}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Test & Raw 5\% & Holm 5\% & BH 5\% \\
+\midrule
+Diebold-Mariano                                & 6{,}919 & 1{,}761 & 4{,}531 \\
+GW (V1) const + $d_{t-1}$                       & 7{,}109 & 2{,}414 & 5{,}139 \\
+GW (V2) V1 + NBER recession dummy               & 6{,}677 & 2{,}253 & 4{,}874 \\
+GW (V3) V1 + CPI YoY (headline)                 & 7{,}189 & 2{,}700 & 5{,}236 \\
+GW (V4) V1 + CPI, output gap, term spread, oil  & 8{,}488 & 3{,}611 & 6{,}631 \\
+\bottomrule
+\end{tabular}
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Each cell is the count of model pairs with $p < 0.05$ summed across the 125 targets, out of $125 \times 153 = 19{,}125$ pairs. Holm uses \texttt{statsmodels.stats.multitest.multipletests} with \texttt{method="holm"}; BH uses the same routine with \texttt{method="fdr\_bh"}. Conditioning variables in V3 and V4 are standardized to unit variance; the NBER dummy in V2 is the FRED \texttt{USREC} series aggregated to quarterly frequency.}
+\end{table}
+
+\subsection{Overfit Diagnostics: Evaluation vs Cross-Validation RMSE}
+
+Table~\ref{tab:oa_overfit_by_model} reports the ratio of evaluation-period RMSE to cross-validation RMSE for each of the 18 individual forecasting models, aggregated across all 125 survey targets. A ratio near 1.0 indicates that a model's cross-validation performance on the tuning sample translates cleanly into evaluation-period performance; ratios above 1.5 indicate moderate deterioration, and ratios above 3.0 are flagged as severe overfitting. Summary statistics report the median ratio and the share of targets in each of three regimes.
+
+The state-space family is the most overfit-resistant class. BSTS has a median ratio of 1.17, with 81\% of targets in the good regime and only 1\% severe. LLT and UCM show similar profiles (median 1.26 and 1.36, 71\% and 66\% good). At the other end, XGBoost and the Rolling Elastic Net are the only individual models with median ratios above 2.0 (2.04 and 2.00 respectively), reflecting the known sensitivity of tree boosting and rolling re-estimation to the short evaluation window. All models other than Rolling EN (22\%) and XGBoost (16\%) have severe rates of 15\% or lower. The penalized linear, tree ensemble, and Gaussian process families cluster around a median of 1.7--1.8 with 6--15\% severe cases, consistent with expected behavior for flexible models with cross-validated hyperparameters on 40 evaluation observations.
+
+Ensemble methods (not shown in the table) exhibit substantially larger ratios: the Bayesian Model Average has a median ratio of 16.2 with 90\% of its runs in the severe regime and 19\% above the critical threshold of 100, while the inverse-RMSE and top-5 ensembles show medians of 3.7 and 4.0. These large ratios reflect the fact that ensemble weights are selected on tuning-period performance, so the ensemble fits the tuning sample nearly perfectly by construction; the large eval-to-tuning gap records the shrinkage of this weighting scheme rather than per-model overfitting. The paper's headline comparisons use individual models throughout, and the ensembles are reported only as descriptive aggregates in the main-text tables.
+
+\begin{table}[H]
+\centering
+\caption{Overfit ratio summary by individual model, across all 125 targets.}\label{tab:oa_overfit_by_model}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Family & Model & Median ratio & \% Good ($\leq 1.5$) & \% Moderate (1.5--3) & \% Severe ($>3$) \\
+\midrule
+Naive         & Random Walk       & 1.14 & 70\% & 30\% & 0\% \\
+              & AR(1)             & 1.33 & 60\% & 39\% & 1\% \\
+              & Historical Mean   & 1.39 & 58\% & 42\% & 1\% \\
+\addlinespace
+State-Space   & BSTS              & 1.17 & 81\% & 18\% & 1\% \\
+              & LLT               & 1.26 & 71\% & 27\% & 2\% \\
+              & UCM               & 1.36 & 66\% & 31\% & 3\% \\
+              & Markov Switching  & 1.58 & 45\% & 40\% & 15\% \\
+\addlinespace
+Time-Varying  & TVP               & 1.66 & 43\% & 44\% & 13\% \\
+              & Rolling EN        & 2.00 & 16\% & 62\% & 22\% \\
+\addlinespace
+Penalized     & Ridge             & 1.73 & 31\% & 56\% & 13\% \\
+              & Lasso             & 1.73 & 33\% & 57\% & 10\% \\
+              & Elastic Net       & 1.77 & 30\% & 59\% & 10\% \\
+\addlinespace
+Trees         & LightGBM          & 1.72 & 35\% & 57\% & 8\% \\
+              & Random Forest     & 1.73 & 31\% & 63\% & 6\% \\
+              & XGBoost           & 2.04 & 26\% & 58\% & 16\% \\
+\addlinespace
+GPR           & GPR Mat\'ern 1.5     & 1.77 & 26\% & 66\% & 7\% \\
+              & GPR Mat\'ern 2.5     & 1.77 & 30\% & 62\% & 8\% \\
+              & GPR Rational Quad.\  & 1.78 & 31\% & 61\% & 8\% \\
+\bottomrule
+\end{tabular}
+\vspace{10pt}
+\parbox{\textwidth}{\small \textit{Notes:} Ratio = eval-period RMSE / cross-validation RMSE (or tuning RMSE where cross-validation fits are unavailable, as for naive and state-space models). ``Good'' is $\leq 1.5$, ``Moderate'' is 1.5--3, ``Severe'' is $>3$. Rows sum to 100\% per model but percentages are rounded. The 7 ensemble methods show substantially larger ratios and are discussed separately in the text above.}
+\end{table}
 
 \bibliographystyle{ecta}
 \bibliography{../references}

@@ -163,7 +163,7 @@ class TestTopKEnsemble:
 
 
 class TestBMA:
-    """Tests for Bayesian Model Averaging."""
+    """Tests for Bayesian Model Averaging (Raftery et al. 2005 EM)."""
 
     def test_fit_predict(self, sample_predictions):
         """BMA fits and predicts."""
@@ -186,7 +186,7 @@ class TestBMA:
         assert sum(weights.values()) == pytest.approx(1.0)
 
     def test_better_model_higher_weight(self, sample_predictions):
-        """Better model gets higher posterior weight."""
+        """Better model gets higher mixture weight."""
         predictions, y_true = sample_predictions
 
         ensemble = BayesianModelAveraging()
@@ -194,6 +194,26 @@ class TestBMA:
 
         weights = ensemble.get_weights()
         assert weights["good_model"] > weights["bad_model"]
+
+    def test_get_sigmas(self, sample_predictions):
+        """BMA returns per-model error standard deviations."""
+        predictions, y_true = sample_predictions
+
+        ensemble = BayesianModelAveraging()
+        ensemble.fit(predictions, y_true)
+
+        sigmas = ensemble.get_sigmas()
+        assert len(sigmas) == 3
+        assert all(s > 0 for s in sigmas.values())
+
+    def test_em_converges(self, sample_predictions):
+        """EM converges before max_iter."""
+        predictions, y_true = sample_predictions
+
+        ensemble = BayesianModelAveraging(max_iter=1000)
+        ensemble.fit(predictions, y_true)
+
+        assert ensemble.n_iter < 1000
 
 
 class TestStackingEnsemble:

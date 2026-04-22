@@ -114,8 +114,7 @@ for i, (h, hlabel) in enumerate(zip(horizons, horizon_labels)):
     ax.set_title(hlabel)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    if i == 0:
-        ax.set_xlabel("Mean |SHAP|")
+    ax.set_xlabel("Mean |SHAP|")
     xmax = ax.get_xlim()[1]
     ax.set_xlim(0, xmax * 1.2)
 

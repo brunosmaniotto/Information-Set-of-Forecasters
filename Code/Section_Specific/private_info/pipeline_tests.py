@@ -21,6 +21,9 @@ from scipy import stats
 
 from ...Forecasting_Pipeline.models import get_model
 from ...Forecasting_Pipeline.evaluation.metrics import rmse
+from ...Statistical_Pipeline.tests_stat.diebold_mariano import (
+    dm_test_from_errors as diebold_mariano_test,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -112,50 +115,6 @@ class PrivateInfoTestResult:
         }
 
 
-def diebold_mariano_test(
-    errors1: np.ndarray,
-    errors2: np.ndarray,
-    h: int = 1,
-) -> Tuple[float, float]:
-    """Diebold-Mariano test for equal predictive accuracy.
-
-    Tests H0: E[d_t] = 0 where d_t = e1_t² - e2_t²
-
-    Args:
-        errors1: Errors from model 1.
-        errors2: Errors from model 2.
-        h: Forecast horizon.
-
-    Returns:
-        (DM statistic, p-value). Positive statistic means model 2 is better.
-    """
-    d = errors1 ** 2 - errors2 ** 2
-    n = len(d)
-
-    if n < 10:
-        return np.nan, np.nan
-
-    mean_d = np.mean(d)
-
-    # HAC variance (Newey-West)
-    gamma_0 = np.var(d, ddof=1)
-    var_d = gamma_0
-
-    for k in range(1, min(h, n - 1)):
-        if n > k:
-            gamma_k = np.cov(d[:-k], d[k:])[0, 1]
-            var_d += 2 * (1 - k / h) * gamma_k
-
-    if var_d > 0:
-        dm_stat = mean_d / np.sqrt(var_d / n)
-    else:
-        dm_stat = 0.0
-
-    p_value = 2 * (1 - stats.norm.cdf(abs(dm_stat)))
-
-    return float(dm_stat), float(p_value)
-
-
 def compute_shap_importance(
     model,
     X: np.ndarray,
@@ -223,6 +182,7 @@ def run_single_model_comparison(
     feature_names_with: List[str],
     survey_feature_name: str,
     train_ratio: float = 0.7,
+    h_quarters: int = 1,
 ) -> Optional[ModelComparisonResult]:
     """Run comparison for a single model.
 
@@ -235,6 +195,11 @@ def run_single_model_comparison(
         feature_names_with: Feature names with survey.
         survey_feature_name: Name of the survey feature.
         train_ratio: Train/test split ratio.
+        h_quarters: Forecast horizon in quarters, used for HAC bandwidth in
+            the Diebold-Mariano test. For realized-inflation targets this
+            must match the overlap horizon (e.g., 4 for a 1-year target) or
+            the DM test will under-correct for serial correlation in the
+            loss differential.
 
     Returns:
         ModelComparisonResult or None if model fails.
@@ -262,8 +227,8 @@ def run_single_model_comparison(
         errors_with = y_test - pred_with
         rmse_with = rmse(y_test, pred_with)
 
-        # DM test
-        dm_stat, dm_pval = diebold_mariano_test(errors_without, errors_with)
+        # DM test with HAC bandwidth set to the target's forecast horizon
+        dm_stat, dm_pval = diebold_mariano_test(errors_without, errors_with, h=h_quarters)
 
         # Improvement
         improvement = (rmse_without - rmse_with) / rmse_without * 100 if rmse_without > 0 else 0
@@ -300,6 +265,7 @@ def survey_value_test(
     survey_name: str = "survey",
     models: Optional[List[str]] = None,
     train_ratio: float = 0.7,
+    h_quarters: int = 1,
 ) -> PrivateInfoTestResult:
     """Test if survey forecast adds predictive value.
 
@@ -357,6 +323,7 @@ def survey_value_test(
             feature_names_with=feature_names_with,
             survey_feature_name=survey_name,
             train_ratio=train_ratio,
+            h_quarters=h_quarters,
         )
         if result is not None:
             model_results[model_name] = result
@@ -409,6 +376,7 @@ def orthogonalized_test(
     survey_name: str = "survey",
     models: Optional[List[str]] = None,
     train_ratio: float = 0.7,
+    h_quarters: int = 1,
 ) -> PrivateInfoTestResult:
     """Test if unexplained gap contains private information.
 
@@ -486,6 +454,7 @@ def orthogonalized_test(
             feature_names_with=feature_names_with,
             survey_feature_name="gap_residual",
             train_ratio=train_ratio,
+            h_quarters=h_quarters,
         )
         if result is not None:
             model_results[model_name] = result
@@ -540,6 +509,7 @@ def cross_survey_test(
     survey2_name: str = "michigan",
     models: Optional[List[str]] = None,
     train_ratio: float = 0.7,
+    h_quarters: int = 1,
 ) -> Dict[str, PrivateInfoTestResult]:
     """Test if different surveys have different private information.
 
@@ -575,6 +545,7 @@ def cross_survey_test(
         survey_name=survey1_name,
         models=models,
         train_ratio=train_ratio,
+        h_quarters=h_quarters,
     )
 
     # Test 2: Does survey2 add value?
@@ -586,6 +557,7 @@ def cross_survey_test(
         survey_name=survey2_name,
         models=models,
         train_ratio=train_ratio,
+        h_quarters=h_quarters,
     )
 
     # Test 3: Does survey2 add value beyond survey1?
@@ -605,6 +577,7 @@ def cross_survey_test(
         survey_name=survey2_name,
         models=models,
         train_ratio=train_ratio,
+        h_quarters=h_quarters,
     )
 
     # Test 4: Does survey1 add value beyond survey2?
@@ -619,6 +592,7 @@ def cross_survey_test(
         survey_name=survey1_name,
         models=models,
         train_ratio=train_ratio,
+        h_quarters=h_quarters,
     )
 
     return results

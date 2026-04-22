@@ -51,7 +51,16 @@ if "oil_wti_yoy" in features.columns:
     ax2.spines["top"].set_visible(False)
 
 ax1.spines["top"].set_visible(False)
-ax1.legend(frameon=False, loc="upper left", fontsize=8)
+
+# Combine handles from both axes and place the legend above the plot
+h1, l1 = ax1.get_legend_handles_labels()
+if "oil_wti_yoy" in features.columns:
+    h2, l2 = ax2.get_legend_handles_labels()
+else:
+    h2, l2 = [], []
+ax1.legend(h1 + h2, l1 + l2, frameon=False,
+           loc="lower center", bbox_to_anchor=(0.5, 1.02),
+           ncol=len(h1 + h2), fontsize=8)
 
 plt.tight_layout()
 
