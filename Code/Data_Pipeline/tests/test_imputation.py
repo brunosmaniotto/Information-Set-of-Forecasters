@@ -98,7 +98,7 @@ class TestImputeFeatures:
     def test_impute_removes_all_nans(self):
         """Imputation should remove all NaN values."""
         df = pd.DataFrame({
-            "date": pd.date_range("2020-01-01", periods=10, freq="Q"),
+            "date": pd.date_range("2020-01-01", periods=10, freq="QE"),
             "unrate": [4.0, 4.1, np.nan, 4.3, 4.4, 4.5, np.nan, 4.7, 4.8, 4.9],
             "gdp_yoy": [2.0, np.nan, np.nan, 2.6, 2.8, 3.0, 3.2, np.nan, 3.6, 3.8],
         })
@@ -110,7 +110,7 @@ class TestImputeFeatures:
     def test_impute_preserves_non_missing(self):
         """Imputation should not modify non-missing values."""
         df = pd.DataFrame({
-            "date": pd.date_range("2020-01-01", periods=5, freq="Q"),
+            "date": pd.date_range("2020-01-01", periods=5, freq="QE"),
             "col": [1.0, 2.0, np.nan, 4.0, 5.0],
         })
 

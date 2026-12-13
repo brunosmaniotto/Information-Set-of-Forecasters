@@ -32,12 +32,14 @@ from . import stats
 MODELS = ["ridge", "elastic_net", "lightgbm", "random_forest"]
 
 
-def _task(target, info_set, category, model, data_dir, out_dir, seed):
+def _task(target, info_set, category, model, data_dir, out_dir, seed, eval_start=None,
+          feature_lead=0):
     cache = Path(out_dir) / target / "category_tasks" / f"{info_set}__{category}__{model}.json"
     if cache.exists():
         return json.loads(cache.read_text())
     t0 = time.time()
-    data = build_target_data(TARGETS[target], Path(data_dir))
+    data = build_target_data(TARGETS[target], Path(data_dir), eval_start=eval_start,
+                             feature_lead=feature_lead)
     full = data
     if category != "all":
         data = restrict_to_category(data, category)
@@ -78,13 +80,17 @@ def main():
     ap.add_argument("--out-dir", default="Output/Recursive")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--eval-start", default=None)
+    ap.add_argument("--feature-lead", type=int, default=0,
+                    help="DIAGNOSTIC: use features dated this many quarters later")
     args = ap.parse_args()
     categories = ["all"] + list(CATEGORY_PREFIXES)
     tasks = [(t, i, c, m) for t in args.targets for i in args.info_sets
              for c in categories for m in args.models]
     print(f"{len(tasks)} tasks", flush=True)
     results = Parallel(n_jobs=args.jobs, verbose=5)(
-        delayed(_task)(t, i, c, m, args.data_dir, args.out_dir, args.seed)
+        delayed(_task)(t, i, c, m, args.data_dir, args.out_dir, args.seed, args.eval_start,
+                       args.feature_lead)
         for t, i, c, m in tasks)
     frame = pd.DataFrame([{k: v for k, v in r.items() if k != "forecasts"} for r in results])
     path = Path(args.out_dir) / "categories.csv"

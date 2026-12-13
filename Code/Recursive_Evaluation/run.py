@@ -31,12 +31,14 @@ from . import stats
 INFO_SETS = ["own", "macro", "macro_own"]
 
 
-def _task(target, info_set, model, data_dir, out_dir, refit_every, trial_scale, seed):
+def _task(target, info_set, model, data_dir, out_dir, refit_every, trial_scale, seed,
+          eval_start=None, feature_lead=0):
     cache = Path(out_dir) / target / "tasks" / f"{info_set}__{model}.json"
     if cache.exists():
         return json.loads(cache.read_text())
     t0 = time.time()
-    data = build_target_data(TARGETS[target], Path(data_dir))
+    data = build_target_data(TARGETS[target], Path(data_dir), eval_start=eval_start,
+                             feature_lead=feature_lead)
     result = {"target": target, "info_set": info_set, "model": model}
     try:
         from .engine import N_TRIALS
@@ -54,8 +56,8 @@ def _task(target, info_set, model, data_dir, out_dir, refit_every, trial_scale, 
     return result
 
 
-def _summarise(target, results, data_dir, out_dir):
-    data = build_target_data(TARGETS[target], Path(data_dir))
+def _summarise(target, results, data_dir, out_dir, eval_start=None):
+    data = build_target_data(TARGETS[target], Path(data_dir), eval_start=eval_start)
     spec = data.spec
     y = data.y[data.eval_start:]
     quarters = data.quarters[data.eval_start:]
@@ -103,18 +105,25 @@ def main():
     ap.add_argument("--refit-every", type=int, default=4)
     ap.add_argument("--trial-scale", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--eval-start", default=None,
+                    help="first evaluation quarter, e.g. 2002Q1 (default: last 30 percent)")
+    ap.add_argument("--models", nargs="*", default=None, help="restrict to these models")
+    ap.add_argument("--feature-lead", type=int, default=0,
+                    help="DIAGNOSTIC: use features dated this many quarters later")
     args = ap.parse_args()
 
     tasks = [(t, i, m) for t in args.targets for i in args.info_sets
-             for m in models_for(i, TARGETS[t].kind)]
+             for m in models_for(i, TARGETS[t].kind)
+             if args.models is None or i == "own" or m in args.models]
     print(f"{len(tasks)} tasks on {args.jobs} workers", flush=True)
     results = Parallel(n_jobs=args.jobs, verbose=5)(
         delayed(_task)(t, i, m, args.data_dir, args.out_dir, args.refit_every,
-                       args.trial_scale, args.seed) for t, i, m in tasks)
+                       args.trial_scale, args.seed, args.eval_start, args.feature_lead)
+        for t, i, m in tasks)
     all_metrics = []
     for target in args.targets:
         mine = [r for r in results if r["target"] == target]
-        all_metrics.append(_summarise(target, mine, args.data_dir, args.out_dir))
+        all_metrics.append(_summarise(target, mine, args.data_dir, args.out_dir, args.eval_start))
     summary_path = Path(args.out_dir) / "summary.csv"
     new = pd.concat(all_metrics, ignore_index=True)
     if summary_path.exists():

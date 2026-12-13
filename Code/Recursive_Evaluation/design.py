@@ -110,8 +110,13 @@ class TargetData:
     eval_start: int             # first row of the evaluation sample
 
 
+MIN_FIRST_TRAIN = 30
+
+
 def build_target_data(spec: TargetSpec, data_dir: Path,
-                      features: Optional[pd.DataFrame] = None) -> TargetData:
+                      features: Optional[pd.DataFrame] = None,
+                      eval_start: Optional[str] = None,
+                      feature_lead: int = 0) -> TargetData:
     """Assemble the data for one target.
 
     Own-history regressors, all known in the forecast quarter t:
@@ -125,6 +130,11 @@ def build_target_data(spec: TargetSpec, data_dir: Path,
     data_dir = Path(data_dir)
     if features is None:
         features = load_features(data_dir)
+    if feature_lead:
+        # DIAGNOSTIC ONLY: gives quarter t the features of quarter t + lead,
+        # which were not available in t. Used to bound how much a timing
+        # mismatch between a survey and the feature vintage can matter.
+        features = features.shift(-feature_lead)
     raw = _read_quarterly(data_dir / "processed" / spec.file)
     y_full = raw[spec.column]
 
@@ -159,6 +169,11 @@ def build_target_data(spec: TargetSpec, data_dir: Path,
     # Evaluation sample: the last 30 percent of the quarters with a realized
     # target, fixed before rows without own history are dropped.
     eval_start_quarter = frame.index[int(round(n_all * (1 - EVAL_SHARE)))]
+    if eval_start is not None:
+        # A fixed start, moved later if needed so that the first estimation
+        # has at least MIN_FIRST_TRAIN rows with a known target.
+        earliest = frame.index[min(d + MIN_FIRST_TRAIN + 2, n_all - 8)]
+        eval_start_quarter = max(pd.Period(eval_start, freq="Q"), earliest)
     own_names = [c for c in frame.columns if c.startswith("own_")]
     frame = frame.dropna(subset=own_names)
     steps = np.diff(frame.index.asi8) if len(frame) > 1 else np.array([1])
