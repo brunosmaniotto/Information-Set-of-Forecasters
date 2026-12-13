@@ -3,7 +3,7 @@
     PYTHONPATH=. python Manuscript/v2/make_numbers.py
 
 Run after run_noise_filter, run_noise_filter_groups, run_preliminary --exact,
-run_slopes_disagreement, run_inflation_race, run_spf_individuals,
+run_slopes_disagreement, run_inflation_race, run_spf_individuals, run_model_crowd,
 run_survey_date (to 2026, into Output/SurveyDate_2026; the error targets, into
 Output/SurveyDate_errors_v3; and `--targets michigan_1yr michigan_5yr --cutoffs -1
 --out-dir Output/SurveyDate_release`, the day before each preliminary release). The text writes \\N{key};
@@ -271,6 +271,30 @@ for r in pd.read_csv(OUT / "InflationRace" / "departures.csv").to_dict("records"
     N[f"dep.w.{k}.{pk}"], N[f"dep.se.{k}.{pk}"] = signed(r["weight"]), f"{r['se']:.2f}"
     if k == "cons":
         N[f"dep.null.{pk}"], N[f"dep.p.{pk}"] = signed(r["null"]), f"{100 * r['p_null']:.0f}"
+
+# ---- a crowd of models against the crowd of forecasters ------------------------------------------------
+MC = {"median of the models": "", "mean of the models": "mean.", "median of the class medians": "class.",
+      "median of the models that use no survey": "nosurvey.", "median of the direct models": "direct."}
+for r in pd.read_csv(OUT / "InflationRace" / "model_crowd.csv").to_dict("records"):
+    pk = HPER[r["period"]]
+    N["mc.n"] = str(int(r["models"])); N[f"mc.years.{pk}"] = str(int(r["quarters"]) // 4)
+    N[f"mc.survey.{pk}"] = f"{r['rmse survey']:.2f}"
+    N[f"mc.typical.{pk}"], N[f"mc.typicalf.{pk}"] = f"{r['median rmse of a model']:.2f}", f"{r['median rmse of a forecaster']:.2f}"
+    N[f"mc.best.{pk}"] = f"{r['rmse best model']:.2f}"
+    N[f"mc.nbeat.{pk}"] = str(int(round(r["share of models beating the survey"] * r["models"])))
+    N[f"mc.sharemed.{pk}"] = f"{100 * r['share of models beating the median of the models']:.0f}"
+    N[f"mc.corr.m.{pk}"], N[f"mc.corr.f.{pk}"] = f"{r['error correlation, models']:.2f}", f"{r['error correlation, forecasters']:.2f}"
+    for name, k in MC.items():
+        N[f"mc.{k}median.{pk}"] = f"{r['rmse ' + name]:.2f}"
+        N[f"mc.{k}p.{pk}"] = pval(r[f"p survey beats {name}"])
+        N[f"mc.{k}w.{pk}"] = signed(r[f"weight on survey next to {name}"])
+        N[f"mc.{k}t0.{pk}"], N[f"mc.{k}t1.{pk}"] = signed(r[f"t weight zero, {name}"], 1), signed(r[f"t weight one, {name}"], 1)
+    N[f"mc.gap.{pk}"] = f"{100 * (r['rmse median of the models'] / r['rmse survey'] - 1):.0f}"
+    sub = [r["rmse " + n] for n in ("median of the models that use no survey", "median of the direct models", "median of the class medians", "mean of the models")]
+    N[f"mc.sub.lo.{pk}"], N[f"mc.sub.hi.{pk}"] = f"{min(sub):.2f}", f"{max(sub):.2f}"
+for r in pd.read_csv(OUT / "InflationRace" / "model_crowd_curve.csv").to_dict("records"):
+    pk = HPER[r["period"]]
+    N[f"mcc.m.{r['k']}.{pk}"], N[f"mcc.f.{r['k']}.{pk}"] = f"{r['rmse models']:.2f}", f"{r['rmse forecasters']:.2f}"
 
 # ---- tables of the filter and of the preliminary release ------------------------------------------
 rows = [("Before the release, target: the preliminary reading", "bp", "bpp"), ("Before the release, target: the final reading", "bf", None),
