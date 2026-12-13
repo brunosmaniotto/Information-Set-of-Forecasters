@@ -1,0 +1,138 @@
+"""Tests for the information set dated to the survey day."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from Code.Recursive_Evaluation import survey_date as sd
+from Code.Recursive_Evaluation.engine import LeastSquares
+
+
+def _daily(seed=0):
+    rng = np.random.default_rng(seed)
+    days = pd.date_range("2000-01-01", "2010-12-31", freq="D")
+    return pd.Series(np.exp(np.cumsum(rng.normal(scale=0.01, size=len(days)))), index=days)
+
+
+def _vintage_table(prefix, seed=0):
+    """Monthly vintages 2003M1..2010M12 of a series that is revised each month."""
+    rng = np.random.default_rng(seed)
+    obs = pd.period_range("1995-01", "2010-12", freq="M")
+    base = np.exp(np.cumsum(rng.normal(0.002, 0.003, len(obs))))
+    table = {}
+    for v in pd.period_range("2003-01", "2010-12", freq="M"):
+        col = base * (1 + rng.normal(scale=1e-3, size=len(obs)))
+        col[obs >= v] = np.nan                     # vintage v holds data through v - 1
+        table[f"{prefix}{str(v.year)[2:]}M{v.month}"] = col
+    return pd.DataFrame(table, index=obs)
+
+
+@pytest.fixture
+def fake_sources(monkeypatch):
+    prices = {"eia_gasoline_regular_weekly.xls": _daily(1), "eia_wti_daily.xls": _daily(2),
+              "eia_diesel_weekly.xls": _daily(3)}
+    yields = pd.DataFrame({"y3m": _daily(4), "y2": _daily(5), "y10": _daily(6)})
+    tables = {"rtdsm_pcpimvmd.xlsx": _vintage_table("PCPI", 1),
+              "rtdsm_pcpixmvmd.xlsx": _vintage_table("PCPIX", 2),
+              "rtdsm_rucqvmd.xlsx": _vintage_table("RUC", 3),
+              "rtdsm_employmvmd.xlsx": _vintage_table("EMPLOY", 4),
+              "rtdsm_iptmvmd.xlsx": _vintage_table("IPT", 5),
+              "rtdsm_hstartsmvmd.xlsx": _vintage_table("HSTARTS", 6)}
+    monkeypatch.setattr(sd, "_eia", lambda raw_dir, file: prices[file])
+    monkeypatch.setattr(sd, "_treasury", lambda raw_dir: yields)
+    monkeypatch.setattr(sd, "_rtdsm", lambda raw_dir, file: tables[file])
+    return prices, yields, tables
+
+
+def test_mean_between_is_open_at_the_start_and_closed_at_the_end():
+    s = pd.Series([1.0, 2.0, 4.0], index=pd.to_datetime(["2005-01-01", "2005-01-02", "2005-01-03"]))
+    assert sd._mean_between(s, pd.Timestamp("2005-01-01"), pd.Timestamp("2005-01-03")) == 3.0
+    assert np.isnan(sd._mean_between(s, pd.Timestamp("2005-01-03"), pd.Timestamp("2005-01-09")))
+
+
+def test_vintage_of_the_month_is_used_from_mid_month_only():
+    table = _vintage_table("PCPI")
+    early = sd._vintage(table, "PCPI", pd.Timestamp("2006-05-14"), False)
+    late = sd._vintage(table, "PCPI", pd.Timestamp("2006-05-15"), False)
+    assert early.index[-1] == pd.Period("2006-03", freq="M")      # April vintage
+    assert late.index[-1] == pd.Period("2006-04", freq="M")       # May vintage
+    assert late.iloc[-2] == table["PCPI06M5"].dropna().iloc[-2]
+
+
+def test_before_the_archive_the_first_vintage_is_cut_at_the_release_lag():
+    table = _vintage_table("PCPI")
+    series = sd._vintage(table, "PCPI", pd.Timestamp("2001-07-20"), False)
+    assert series.index[-1] == pd.Period("2001-06", freq="M")
+    series = sd._vintage(table, "PCPI", pd.Timestamp("2001-07-10"), False)
+    assert series.index[-1] == pd.Period("2001-05", freq="M")
+
+
+def test_daily_block_ignores_everything_after_the_cutoff(fake_sources):
+    prices, yields, _ = fake_sources
+    asof = pd.Timestamp("2006-05-21")
+    args = ("raw", pd.Timestamp("2006-04-30"), asof, pd.Timestamp("2006-03-31"), pd.Timestamp("2006-04-30"))
+    before = sd.daily_block(*args)
+    for s in prices.values():
+        s[s.index > asof] *= 5.0
+    yields[yields.index > asof] += 3.0
+    after = sd.daily_block(*args)
+    assert before == after
+    prices["eia_gasoline_regular_weekly.xls"][asof] *= 2.0
+    assert sd.daily_block(*args)["gas_chg"] != before["gas_chg"]
+
+
+def test_daily_block_measures_the_change_from_the_reference_period(fake_sources):
+    prices, _, _ = fake_sources
+    gas = prices["eia_gasoline_regular_weekly.xls"]
+    gas[:] = 2.0
+    gas[gas.index > pd.Timestamp("2006-04-30")] = 2.2
+    block = sd.daily_block("raw", pd.Timestamp("2006-04-30"), pd.Timestamp("2006-05-21"),
+                           pd.Timestamp("2006-03-31"), pd.Timestamp("2006-04-30"))
+    assert block["gas_chg"] == pytest.approx(100 * np.log(1.1))
+    assert block["gas_chg_usd"] == pytest.approx(0.2)
+    assert block["gas_prev_chg"] == pytest.approx(0.0)
+
+
+def test_release_block_ignores_later_vintages_and_later_data(fake_sources):
+    _, _, tables = fake_sources
+    asof = pd.Timestamp("2006-05-21")
+    before = sd.release_block("raw", asof)
+    for name, table in tables.items():
+        if name == "rtdsm_rucqvmd.xlsx":
+            # Latest vintage is used for unemployment: change the months not yet released.
+            table.loc[table.index >= pd.Period("2006-05", freq="M")] = 99.0
+        else:
+            current = [i for i, c in enumerate(table.columns) if c.endswith("06M5")][0]
+            table.iloc[:, current + 1:] = 99.0
+    assert sd.release_block("raw", asof) == before
+
+
+def test_spf_deadlines_are_read_by_survey_quarter(tmp_path):
+    (tmp_path / "monthly").mkdir()
+    (tmp_path / "monthly" / "spf_release_dates.txt").write_text(
+        "Survey   True Deadline Date   News Release Date\n\n"
+        "2008 Q3             8/7/08              8/12/08\n"
+        "     Q4             11/10/08**          11/17/08**\n\n"
+        "2009 Q1             2/10/09             2/13/09\n")
+    sd.load_spf_deadlines.cache_clear()
+    table = sd.load_spf_deadlines(str(tmp_path))
+    assert table.loc[pd.Period("2008Q4", freq="Q"), "deadline"] == pd.Timestamp("2008-11-10")
+    assert table.loc[pd.Period("2009Q1", freq="Q"), "release"] == pd.Timestamp("2009-02-13")
+    assert len(table) == 3
+
+
+def test_ten_year_loader_takes_the_ten_year_column(tmp_path):
+    from Code.Data_Pipeline.process_targets import load_spf_10yr
+    folder = tmp_path / "surveys" / "spf"
+    folder.mkdir(parents=True)
+    pd.DataFrame({"YEAR": [2008, 2008], "QUARTER": [3, 4], "INFPGDP1YR": [2.2, 1.9],
+                  "INFCPI1YR": [2.5, 1.8], "INFCPI10YR": [2.5, 2.5]}).to_excel(
+        folder / "spf10years.xlsx", index=False)
+    out = load_spf_10yr(tmp_path)
+    assert list(out["spf_10yr"]) == [2.5, 2.5]
+
+
+def test_least_squares_recovers_a_known_line():
+    x = np.arange(10.0).reshape(-1, 1)
+    model = LeastSquares().fit(x, 1.5 + 2.0 * x[:, 0])
+    assert model.predict(np.array([[20.0]]))[0] == pytest.approx(41.5)

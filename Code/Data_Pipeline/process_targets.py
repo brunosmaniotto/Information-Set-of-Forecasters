@@ -253,7 +253,11 @@ def load_spf_10yr(data_dir: Optional[Path] = None) -> pd.DataFrame:
         print("  SPF 10yr: No CPI column found")
         return pd.DataFrame(columns=["date", "spf_10yr"])
 
-    col = cpi_cols[0]
+    # The file holds INFPGDP1YR, INFCPI1YR and INFCPI10YR. Taking the first
+    # column with "CPI" in its name returned the one-year forecast under the
+    # ten-year label, so the ten-year column is asked for by name.
+    ten_year = [c for c in cpi_cols if "10YR" in c.upper()]
+    col = ten_year[0] if ten_year else cpi_cols[0]
     df_out = df[["date", col]].rename(columns={col: "spf_10yr"}).dropna()
     print(f"  SPF 10yr: {len(df_out)} obs ({df_out['date'].min().year}-{df_out['date'].max().year})")
     return df_out

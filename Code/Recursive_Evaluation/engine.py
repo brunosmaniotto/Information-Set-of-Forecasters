@@ -57,7 +57,24 @@ def models_for(info_set: str, kind: str) -> List[str]:
     raise ValueError(f"unknown information set: {info_set}")
 
 
+class LeastSquares:
+    """Ordinary least squares with an intercept, for small feature sets."""
+
+    def __init__(self, random_state: Optional[int] = None):
+        self.coef_ = None
+
+    def fit(self, X, y, feature_names=None):
+        A = np.column_stack([np.ones(len(X)), X])
+        self.coef_ = np.linalg.lstsq(A, y, rcond=None)[0]
+        return self
+
+    def predict(self, X):
+        return np.column_stack([np.ones(len(X)), X]) @ self.coef_
+
+
 def _make(model_name: str, params: Dict[str, Any], seed: int):
+    if model_name == "ols":
+        return LeastSquares()
     kwargs = {"random_state": seed, **params}
     if model_name in TREE_MODELS:
         kwargs["n_jobs"] = 1
