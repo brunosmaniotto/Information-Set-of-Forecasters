@@ -1,0 +1,122 @@
+"""Tests for the sampling-noise measurement and the noise filter."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from Code.Recursive_Evaluation import noise_filter as nf
+
+
+def _simulate(n=420, q=0.02, r=0.03, beta=0.03, seed=0):
+    rng = np.random.default_rng(seed)
+    idx = pd.period_range("1992-01", periods=n, freq="M")
+    g = pd.Series(rng.normal(scale=5.0, size=n), index=idx)
+    signal = 3.0 + np.cumsum(beta * g.to_numpy() + rng.normal(scale=np.sqrt(q), size=n))
+    y = pd.Series(signal + rng.normal(scale=np.sqrt(r), size=n), index=idx)
+    return y, g, pd.Series(r, index=idx), pd.Series(signal, index=idx)
+
+
+def test_weighted_quantile_interpolates_within_the_answer():
+    assert nf.weighted_quantile(np.array([3.0, 3.0, 3.0]), np.ones(3)) == pytest.approx(3.0)
+    assert nf.weighted_quantile(np.array([2.0, 3.0]), np.ones(2)) == pytest.approx(2.5)
+    # one quarter of the weight sits at 1, so the 25th percentile is the top of that answer
+    x, w = np.array([1.0, 2.0, 3.0, 4.0]), np.ones(4)
+    assert nf.weighted_quantile(x, w, 0.25) == pytest.approx(1.5)
+    assert nf.weighted_quantile(x, np.array([3.0, 1.0, 1.0, 1.0]), 0.5) == pytest.approx(1.5)
+
+
+def test_shares_and_trimmed_mean():
+    x, w = np.array([-2.0, 0.0, 2.0, 7.0, 30.0]), np.ones(5)
+    assert nf.STATISTICS["share_no_rise"](x, w) == pytest.approx(40.0)
+    assert nf.STATISTICS["share_1_to_3"](x, w) == pytest.approx(20.0)
+    assert nf.STATISTICS["share_6_up"](x, w) == pytest.approx(40.0)
+    assert nf.STATISTICS["trimmed_mean"](x, w) == pytest.approx(np.mean([-2, 0, 2, 7]))
+
+
+def test_bootstrap_standard_error_of_a_share_matches_the_binomial_formula():
+    rng = np.random.default_rng(1)
+    n = 500
+    answers = pd.DataFrame({"month": pd.Period("2000-01", freq="M"),
+                            "w": 1.0, "x": np.where(rng.random(n) < 0.2, 0.0, 3.0)})
+    b = nf.bootstrap_monthly(answers, "share_no_rise", draws=2000, seed=2)
+    p = b["value"].iloc[0] / 100
+    assert b["se"].iloc[0] == pytest.approx(100 * np.sqrt(p * (1 - p) / n), rel=0.08)
+
+
+def test_split_halves_partitions_each_month():
+    rng = np.random.default_rng(3)
+    months = pd.period_range("2000-01", periods=5, freq="M").repeat([101, 200, 33, 400, 57])
+    answers = pd.DataFrame({"month": months, "w": 1.0, "x": rng.integers(0, 10, len(months)).astype(float)})
+    a, b = nf.split_halves(answers, seed=4)
+    assert len(a) + len(b) == len(answers)
+    assert set(a.index).isdisjoint(b.index)
+    diff = (a.groupby("month").size() - b.groupby("month").size()).abs()
+    assert diff.max() <= 1
+
+
+def test_trailing_variance_does_not_use_the_current_month():
+    se = pd.Series(np.arange(1.0, 25.0), index=pd.period_range("2000-01", periods=24, freq="M"))
+    v = nf.trailing_variance(se)
+    assert v.iloc[12] == pytest.approx(np.mean(np.arange(1.0, 13.0) ** 2))
+    changed = se.copy()
+    changed.iloc[12] = 99.0
+    assert nf.trailing_variance(changed).iloc[12] == pytest.approx(v.iloc[12])
+
+
+def test_no_noise_means_no_filtering():
+    y, g, r, _ = _simulate(r=1e-12)
+    pred, filt, fvar, gain, beta, ll = nf._run(y.to_numpy(), g.to_numpy(), r.to_numpy(), 0.02, 0.0, False, len(y))
+    assert np.allclose(filt, y.to_numpy(), atol=1e-6)
+    assert np.allclose(gain[20:], 1.0, atol=1e-6)
+
+
+def test_gain_converges_to_the_local_level_steady_state():
+    y, g, r, _ = _simulate()
+    q, rr = 0.02, 0.03
+    gain = nf._run(y.to_numpy(), g.to_numpy(), r.to_numpy(), q, 0.0, False, len(y))[3]
+    # with a drift estimated from a diffuse start the gain on the level tends to the
+    # local-level value: P solves P = P r / (P + r) + q
+    p = (q + np.sqrt(q * q + 4 * q * rr)) / 2
+    assert gain[-1] == pytest.approx(p / (p + rr), abs=0.01)
+
+
+def test_maximum_likelihood_recovers_the_signal_variance_and_the_pump_response():
+    y, g, r, _ = _simulate(n=2000, seed=5)
+    q, _ = nf.estimate(y.to_numpy(), g.to_numpy(), r.to_numpy(), "pump", len(y))
+    assert q == pytest.approx(0.02, rel=0.25)
+    beta = nf._run(y.to_numpy(), g.to_numpy(), r.to_numpy(), q, 0.0, True, len(y))[4]
+    assert beta[-1] == pytest.approx(0.03, abs=0.004)
+
+
+def test_filtered_series_is_closer_to_the_signal_than_the_published_one():
+    y, g, r, signal = _simulate(seed=6)
+    f = nf.recursive_filter(y, g, r, "pump", first_forecast="2002-01", refit_every=12)
+    m = f["filtered"].dropna().index
+    assert ((f["filtered"][m] - signal[m]) ** 2).mean() < 0.8 * ((y[m] - signal[m]) ** 2).mean()
+    # the reported variance of the filtered signal is about right
+    assert ((f["filtered"][m] - signal[m]) ** 2).mean() == pytest.approx((f["filtered_sd"][m] ** 2).mean(), rel=0.3)
+
+
+@pytest.mark.parametrize("variant", nf.VARIANTS)
+def test_forecast_uses_no_later_data(variant):
+    y, g, r, _ = _simulate(n=160, seed=7)
+    first = "2003-01"
+    base = nf.recursive_filter(y, g, r, variant, first_forecast=first, refit_every=6)
+    cut = y.index.get_loc(pd.Period("2004-01", freq="M"))
+    y2, g2, r2 = y.copy(), g.copy(), r.copy()
+    y2.iloc[cut:] += 5.0
+    g2.iloc[cut + 1:] = 0.0
+    r2.iloc[cut + 1:] *= 3.0
+    other = nf.recursive_filter(y2, g2, r2, variant, first_forecast=first, refit_every=6)
+    # the forecast for month `cut` is made before month `cut` is seen
+    assert np.allclose(base["forecast"].iloc[: cut + 1].dropna(), other["forecast"].iloc[: cut + 1].dropna())
+    assert np.allclose(base["filtered"].iloc[:cut].dropna(), other["filtered"].iloc[:cut].dropna())
+
+
+def test_rules_use_no_later_data():
+    y, g, _, _ = _simulate(n=160, seed=8)
+    cut = 140
+    y2 = y.copy()
+    y2.iloc[cut:] += 3.0
+    for rule in (lambda s: nf.pump_rule(s, g, "2002-01"), lambda s: nf.own_past_rule(s, "2002-01")):
+        assert np.allclose(rule(y).iloc[: cut + 1].dropna(), rule(y2).iloc[: cut + 1].dropna())
