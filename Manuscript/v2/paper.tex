@@ -1,0 +1,181 @@
+\documentclass[10pt]{article}
+
+\usepackage{amsmath, amssymb}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{setspace}
+\setstretch{1.25}
+\usepackage{geometry}
+\geometry{margin=1.25in}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{threeparttable}
+\usepackage{caption}
+\captionsetup{labelfont=bf, textfont=it}
+\usepackage[round,authoryear]{natbib}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue}
+
+% Every number in the text is \N{key}, written by make_numbers.py from the result files.
+\input{numbers}
+% Open points, visible in the PDF until they are closed.
+\newcommand{\gap}[1]{\par\smallskip\noindent\fcolorbox{red!60!black}{red!5}{\parbox{0.96\linewidth}{\footnotesize\textbf{Open:} #1}}\par\smallskip}
+
+\author{Bruno Cittolin Smaniotto\thanks{Replication material: \url{https://github.com/brunosmaniotto/Information-Set-of-Forecasters}. First rough draft of 13 December 2026, written under a frame that is still a proposal. The previous manuscript is untouched in the folder above this one.}}
+\date{}
+
+\begin{document}
+\title{Nowcasting Survey Expectations of Inflation:\\ Timing, Information and Sampling Noise}
+\maketitle
+
+\begin{abstract}
+Survey measures of expected inflation are published as point estimates and read as signals. We ask how well each new reading can be forecast from what is public the day before it appears, and how much of its movement is sampling error. For the Michigan survey, sampling error is about half of the variance of the monthly change in the one-year median and about three quarters for the long-run median. A filter that takes the sampling variance from the individual answers, with no estimated weight, lowers the mean squared error of the no-change forecast of the next reading by a proportion of \N{bp.1.mv.0224} at one year, where pump prices carry the information, and of \N{bp.5.mv.0224} at the long horizon. The survey's own preliminary release provides an independent test: on the day the preliminary long-run reading is published, a forecast of the final reading with no estimated coefficient has a mean squared error \N{ag.5.mv.0224} lower, as a proportion, than the preliminary itself. For professional forecasters the gain is about a fifth, it comes from broad information, and the noise is of a different kind: who answered, not how many.
+\end{abstract}
+
+\section{Introduction} \label{sec:introduction}
+
+On June 10, 2022 the preliminary reading of the University of Michigan survey put expected inflation over the next five to ten years at 3.3\%, up from 3.0\% the month before. Five days later the Federal Open Market Committee raised its policy rate by 75 basis points, and its chair called the reading ``quite eye-catching'', adding that ``it's a preliminary reading; it might be revised''.\footnote{Transcript of the press conference of June 15, 2022, page 10, \url{https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20220615.pdf}.} Two weeks later the final reading was 3.1\%. This paper asks what could have been said on the day of the preliminary, and more generally how a new survey reading should be read: how much of it could be forecast the day before, from which information, and how much of what could not be forecast is sampling error.
+
+We treat each release as a forecasting target and date the information set to the day before it is published. This discipline matters. A quarterly design that gives the forecaster last quarter's data finds almost nothing to forecast in household expectations; a design that lets in the weeks of gasoline prices that the respondents themselves saw before answering finds a great deal. The first result of the paper is about that information. Households respond to one variable, the price at the pump, and nothing else in a set of \N{nfeatures} real-time variables adds to it. Professional forecasters respond to broad information, and no single category accounts for the gain.
+
+The second result is about noise. The monthly Michigan median rests on about 500 interviews. Resampling the individual answers gives a standard error of \N{se.1} point for the one-year median and \N{se.5} for the long-run median, which is \N{noise.1}\% and \N{noise.5}\% of the variance of their monthly changes. A state-space filter that takes this variance as known, and therefore has no weight to estimate between the new reading and the past, forecasts the next reading better than the no-change forecast and better than a regression on the survey's own past, in every sub-period before 2025 for the long-run median.
+
+The third result uses a source that we have not seen used: the survey's public archive of preliminary reports, one for each month since 1991. If a reading is signal plus sampling error, the interviews that arrive after the preliminary are a fresh draw around the signal, and the final reading should move from the preliminary toward the filtered signal by a weight that the filter implies. It does. For the long-run median the slope in the data is \N{sl.5.mv.0224} against an implied weight of \N{w.5.mv.0224}, and the forecast of the final reading made on the day of the preliminary has a mean squared error \N{ag.5.mv.0224} lower than the preliminary itself. On June 10, 2022 that forecast was 3.2\%.
+
+\gap{Related work is not written. To place after a library search, none of it read in full yet: nowcasts and high-frequency studies of household expectations and gasoline prices (Binder 2018; Kilian and Zhou 2022; Binder, Campbell and Ryngaert 2024); the survey-statistics literature on filtering repeated surveys (Scott and Smith 1974; Pfeffermann 1991; Tiller 1992; Harvey and Chung 2000), cited from memory; the survey's own note on preliminary and final values of the sentiment index (Curtin 2019), which does not cover inflation expectations. Two web searches found no earlier filter of an inflation-expectation median and no study of its preliminary-to-final revision. That is not yet a claim of novelty.}
+
+The paper is about forecasting the surveys, not about whether the surveys forecast inflation well. On that second question we have a negative result that we report in Section \ref{sec:negative}: with the same information and models, nothing predicts the forecast errors of either survey out of sample, in line with the long record of surveys being hard to beat \citep{AngBekaertWei2007}. Our evidence that households attend to a narrow set of salient prices agrees with \citet{DAcuntoetal2021}, and the contrast with professionals with \citet{Carroll2003}.
+
+\section{Data and the release calendar} \label{sec:data}
+
+\textbf{Targets.} The Michigan medians of expected price change over the next year and over the next five to ten years, monthly; the median one-year and ten-year CPI forecasts of the Survey of Professional Forecasters (SPF), quarterly. We also use the individual Michigan answers from 1992 to 2024, the individual SPF forecasts, and the public microdata of the New York Fed Survey of Consumer Expectations.
+
+\textbf{Preliminary readings.} The Michigan survey publishes a preliminary reading in the middle of the month and a final one at its end. We downloaded the 431 preliminary reports in the survey's public archive, from January 1991 to November 2026, and read the two inflation expectations and the date of release out of the text of each report with rules that never use the final value. Months in which a rule could have taken another period's number were read by hand, and a random sample of thirty other months showed no error. From 2002 to October 2026 the tests below use \N{n.1.0226} months for the one-year reading and \N{n.5.0226} for the long-run one; in the others the report does not state the number. The preliminary was released on day 14 of the month at the median and never before day 5.
+
+\textbf{Information.} \N{nfeatures} variables, each as it was known on a given day: retail gasoline, diesel and crude oil prices, Treasury yields and other financial prices, real-time vintages of consumer prices, food prices, the labor market and activity, news-based indexes, and the latest reading of the other survey. For the Michigan survey the baseline day is the day before the preliminary release; for the SPF it is the survey's deadline.
+
+\gap{The table of variables and sources, the treatment of the web-based interviews since 2024 (the interviews behind a month's preliminary now start around the 20th of the month before), and the description of the vintage data are to be written. Table \ref{tab:information} still dates Michigan information to day 21 of the month; it is to be rerun at the day before the release.}
+
+\textbf{Evaluation.} All forecasts are recursive, with parameters estimated on data before the month being forecast. The benchmark is the no-change forecast, and we report the proportional fall in mean squared error relative to it (``gain''). Tests are one-sided \citet{DieboldMariano1995} tests with the correction of \citet{HarveyLeybourneNewbold1997}. The evaluation sample is 2002 to 2024, with 2025 and 2026 reported separately because the design was fixed before they were examined.
+
+\section{What moves each survey} \label{sec:information}
+
+Table \ref{tab:information} gives the gain when the forecaster is given the survey's own past and one category of information at a time. For the one-year Michigan median the survey's own past gives \N{ownsv.michigan_1yr}, the pump price \N{pump.michigan_1yr}, and all \N{nfeatures} variables, combined across ten models, \N{all.michigan_1yr}. No category outside energy prices comes close. For the long-run Michigan median the survey's own past already gives \N{ownsv.michigan_5yr} and no category adds to it reliably: with all variables the gain is \N{all.michigan_5yr}, below that of the own past alone. For the SPF one-year forecast the own past gives \N{ownsv.spf_1yr} and all variables \N{all.spf_1yr} ($p=$ \N{allp.spf_1yr}); energy prices, financial markets and consumer prices each give most of it, so no single category is needed. The ten-year SPF forecast is the least predictable (\N{all.spf_10yr}). The last row adds 2025 and 2026. The gains for the Michigan survey fall, most at the long horizon, where the survey's own past then gives \N{ownsv26.michigan_5yr}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Gain over the no-change forecast by category of information, 2002--2024}
+\label{tab:information}
+\begin{threeparttable}
+\small
+\input{tables/information}
+\begin{tablenotes}\footnotesize
+\item Proportional fall in mean squared error relative to the no-change forecast. Each row gives the forecaster the survey's own past readings and one category of variables; the entry is the median forecast of the models, except for the pump price, which is a regression with one coefficient. An asterisk marks a one-sided Diebold--Mariano $p$-value below 0.05. Michigan: monthly, information of day 21. SPF: quarterly, information of the survey deadline. Last row: evaluation extended to October 2026 (fourth quarter of 2026 for the SPF).
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+The response of households to the pump price is not stable. It is larger when inflation is high, and in 2015 to 2019 the one-coefficient rule loses to the no-change forecast. Section \ref{sec:negative} returns to this.
+
+\gap{The state dependence of the pump-price response, the distribution of answers (the share expecting no rise responds in every regime, the median does not), and the day-by-day profile of the gain within the month are in the results documents of waves two and three and are to be brought in here with their tables.}
+
+\section{How much of a reading is sampling error} \label{sec:noise}
+
+\textbf{Households.} We resample the respondents of each month with replacement and recompute the median. Over 2002 to 2024 the standard error averages \N{se.1} point at one year and \N{se.5} at the long horizon, with about \N{nresp.1} valid answers a month. Because the errors of successive months are independent draws, the variance of the sampling error of a monthly change is twice the variance of a level. It amounts to \N{noise.1}\% of the variance of the monthly change of the one-year median and \N{noise.5}\% for the long-run median.
+
+A split-sample check avoids the bootstrap. Each month we divide the respondents at random into two halves and filter the medians of one half; the median of the other half is an independent noisy measure of the same signal. The filtered series is closer to it than the raw half-sample median is: the error of the estimate of the signal falls by \N{cut.1.fixed}\% at one year and by \N{cut.5.fixed}\% at the long horizon, in each of \N{nsplit} random splits.
+
+\gap{The split-sample estimate of the sampling variance is 7 to 10\% below the bootstrap one (typed from the wave-three results, not generated). The survey's design and its move to web interviews are not modelled. The New York Fed survey, a rotating panel whose sampling errors are correlated across months (about 48\% of the variance of the monthly change at one year and 86\% at three years), and the SPF, where changes in who answers account for 51 to 61\% of the variance of the quarterly change in the ten-year median before 2020, are to be written from the wave-three results.}
+
+\section{A filter with nothing to tune} \label{sec:filter}
+
+Let $y_t$ be the published median, $s_t$ the signal and $g_t$ the change in the pump price observed before the release:
+\begin{align}
+y_t &= s_t + e_t, & e_t &\sim N(0, r_t), \\
+s_t &= s_{t-1} + \beta_t g_t + u_t, & u_t &\sim N(0, q_t).
+\end{align}
+The sampling variance $r_t$ is not estimated: it is the average bootstrap variance of the twelve months of individual answers available at the time. In the fixed-variance filter $q$ is constant and estimated by maximum likelihood on past data; this specification was written down before any result was seen. In the moving-variance filter $\log q_t$ follows a random walk with the innovation variance that \citet{StockWatson2007} use for inflation, so that no parameter is estimated at all; it was written after the fixed-variance filter failed in 2025 and should be read with that in mind.
+
+Table \ref{tab:release} gives the result with exact timing. The day before the preliminary release, the filter forecasts the preliminary reading with a gain of \N{bpr.1.0224} at one year and \N{bpr.5.0224} at the long horizon, across the two versions of the filter. A regression on the survey's own past gives \N{own.1} and \N{own.5}, and the pump-price rule \N{pumprule.1} and \N{pumprule.5}.\footnote{These two benchmarks are computed with information of day 21 and are to be rerun at the day before the release.} At one year the filter adds little to the pump-price rule. At the long horizon the pump price is of no use, and the filter improves on the survey's own past.
+
+\begin{table}[!htbp]
+\centering
+\caption{Forecasts of the Michigan readings before and after the preliminary release}
+\label{tab:release}
+\begin{threeparttable}
+\small\setlength{\tabcolsep}{3.5pt}
+\input{tables/release}
+\begin{tablenotes}\footnotesize
+\item Before the release: gain of the filter's forecast over the no-change forecast (last month's final reading), with pump prices up to the day before the release. After the release: gain of the forecast of the final reading over the preliminary reading itself. One-sided Diebold--Mariano $p$-values in parentheses. Fixed: signal variance constant, estimated on past data. Moving: signal variance follows a random walk, nothing estimated.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+Two tests use data that played no part in the design. Across \N{ngroups} demographic groups, by age, income, education, region and sex, the filter improves on the no-change forecast in \N{gpos.1.fx} groups at one year and \N{gpos.5.fx} at the long horizon, with median gains of \N{gmed.1.fx} and \N{gmed.5.fx}. In the first ten months of 2026 the moving-variance filter improves on no-change in \N{gpos26.1.mv} and \N{gpos26.5.mv} of the groups.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/michigan_published_and_filtered.png}
+\caption{Published and filtered Michigan medians}
+\label{fig:filtered}
+\end{figure}
+
+\gap{Group sampling variances are scaled from the all-household variance, not measured. The figure uses information of day 21. The $p$-values do not account for the estimation of $q$ in the fixed-variance filter.}
+
+\section{The preliminary release} \label{sec:preliminary}
+
+Suppose the preliminary holds a share $\phi$ of the month's respondents. Its sampling variance is $r_t/\phi$, and the final median is close to $\phi$ times the preliminary plus $1-\phi$ times the median of the respondents still to come, which is a fresh draw around the signal. With the filter's prior for the signal, mean $m_t$ and variance $P_t$, the forecast of the final reading is
+\begin{equation}
+\hat{y}_t = y^{p}_t + (1-\phi)(1-K_t)\,(m_t - y^{p}_t), \qquad K_t = \frac{P_t}{P_t + r_t/\phi}.
+\end{equation}
+We set $\phi = 0.6$ and estimate nothing. The size of the revisions is consistent with that share.
+
+\begin{table}[!htbp]
+\centering
+\caption{The revision from the preliminary to the final reading, 2002--2024}
+\label{tab:revision}
+\begin{threeparttable}
+\small
+\input{tables/revision}
+\begin{tablenotes}\footnotesize
+\item Revision: final minus preliminary. Slope from a regression of the revision on the gap between the filter's forecast and the preliminary, Newey--West $t$-statistic in parentheses. Gain: proportional fall in the mean squared error of the forecast of the final reading, relative to the preliminary; one-sided Diebold--Mariano $p$-values in parentheses. Moving-variance filter.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+For the long-run median the revision has a standard deviation of \N{sdrev.5.0224} point and is zero in \N{zero.5.0224}\% of months. The regression slope is \N{sl.5.mv.0224} and the implied weight \N{w.5.mv.0224}; the forecast explains \N{rr.5.mv.0224}\% of the variance of the revision and lowers the mean squared error by \N{ag.5.mv.0224} ($p$ \N{ap.5.mv.0224}). Pump prices are not needed for this (\N{ag.5.mvn.0224} without them), and the gain is \N{ag.5.mv.2024} in 2020 to 2024. Shrinking the preliminary toward last month's final reading by the same weight gives \N{tp.5.mv.0224}, so most of the gain comes from the filter's estimate of the signal. In 1994 to 2001, before our evaluation sample, the gain is \N{ag.5.mv.9401}. Figure \ref{fig:revision} shows that revisions line up with their forecasts across the range.
+
+For the one-year median the evidence is weaker: the slope is \N{sl.1.mv.0224} against an implied \N{w.1.mv.0224}, the gain is \N{ag.1.mv.0224} ($p$ \N{ap.1.mv.0224}), positive before 2020 (\N{ag.1.mv.0219}) and negative after (\N{ag.1.mv.2024}). The one-year revision also carries news: it responds to the change in pump prices between the first and the second half of the month ($t=$ \N{tw.1.0224}), which the long-run revision does not ($t=$ \N{tw.5.0224}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/michigan_preliminary_revisions.png}
+\caption{Forecast and actual revisions from preliminary to final}
+\label{fig:revision}
+\end{figure}
+
+\gap{In 2025 and 2026 revisions were about twice as large and the gain is \N{ag.5.mv.2526} (long run) and \N{ag.1.mv.2526} (one year): after the burst of 2025 the moving-variance filter trusts each new reading almost fully. With web interviews the preliminary is a smaller share of the sample; setting the share to 0.42 from July 2024 gives \N{ag.5.mv.0226.web} over 2002 to 2026 against \N{ag.5.mv.0226}. The readings are taken from prose, and published values are rounded to one decimal. The survey's licence does not allow the extracted series to be redistributed; the replication package will ship the script that reads the reports.}
+
+\section{What does not work} \label{sec:negative}
+
+\textbf{Forecast errors.} We ran the same models on the error of each survey's one-year forecast (the survey minus realized CPI inflation), against the benchmark of zero. With all variables the gain is \N{eff.m} for the Michigan survey and \N{eff.s} for the SPF; the best of \N{effn.m} combinations of information and model reaches \N{effbest.m} and \N{effbest.s}, with $p$-values of \N{effbestp.m} and \N{effbestp.s}. Measuring realized inflation with the first release of the CPI changes nothing (\N{eff.mf} and \N{eff.sf}). The information that forecasts the surveys does not forecast their mistakes.
+
+\textbf{2025.} In 2025 every filter loses to the no-change forecast for the long-run median (at day 21, \N{d21.5.25} for the fixed-variance filter), and the pump price explains none of the rise in the one-year median. Readings moved by more than a point within a few months, for reasons outside the model.
+
+\textbf{The one-year median in quiet times.} In 2015 to 2019 the fixed-variance filter with pump prices loses to no-change at one year (at day 21, \N{d21.1.15}), because the response to pump prices that it learned in 2002 to 2014 had weakened. The moving-variance filter does not lose there, but it was written afterwards.
+
+\gap{This section is to be completed with the instability of the pump-price response, the New York Fed survey (where no filter forecasts the next reading) and the fixed-panel SPF targets.}
+
+\section{Conclusion} \label{sec:conclusion}
+
+A new reading of expected inflation is three things: what could have been forecast the day before, sampling error, and news. For the one-year Michigan median the forecastable part is the pump price. For the long-run median it is mostly the reversal of last month's sampling error, and the same logic forecasts a quarter of the revision between the preliminary and the final reading. A reader of these surveys can use both forecasts on the day of each release, with a filter that has no weight to tune.
+
+\gap{Conclusion to be written once the frame is agreed. Authorship line, title and venue are open.}
+
+\bibliographystyle{../ecta}
+\bibliography{../references}
+
+\end{document}

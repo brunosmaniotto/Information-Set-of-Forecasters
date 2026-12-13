@@ -1,0 +1,187 @@
+"""Every number and table of Manuscript/v2/paper.tex, from the result files.
+
+    PYTHONPATH=. python Manuscript/v2/make_numbers.py
+
+Run after run_noise_filter, run_noise_filter_groups, run_survey_date (to 2026,
+and the error targets) and run_preliminary --exact. The text writes \\N{key};
+a key that this script did not define stops the LaTeX run.
+"""
+import json
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+from Code.Recursive_Evaluation import stats
+
+HERE = Path(__file__).parent
+OUT = Path("Output")
+N = {}
+
+
+def signed(v, d=2):
+    s = f"{abs(v):.{d}f}"
+    return ("$-$" + s) if v < 0 and float(s) != 0 else s
+
+
+def pval(p):
+    return "$<$0.001" if p < 0.001 else f"{p:.3f}"
+
+
+# ---- the preliminary release, exact timing ---------------------------------------------
+ex = pd.read_csv(OUT / "Preliminary" / "exact" / "results.csv")
+FILT = {"fx": "fixed variance, pump", "mv": "moving variance, pump", "fxn": "fixed variance, no pump", "mvn": "moving variance, no pump"}
+PER = {"0224": "2002-2024", "0219": "2002-2019", "2024": "2020-2024", "2526": "2025-2026", "0226": "2002-2026", "9401": "1994-2001"}
+for h, target in (("1", "michigan_1yr"), ("5", "michigan_5yr")):
+    for fk, fl in FILT.items():
+        for pk, pl in PER.items():
+            r = ex[(ex.target == target) & (ex["filter"] == fl) & (ex.share == "0.6") & (ex.period == pl)]
+            if r.empty:
+                continue
+            r = r.iloc[0]
+            k = f"{h}.{fk}.{pk}"
+            N["bp." + k] = signed(r.before_gain_on_preliminary); N["bpp." + k] = pval(r.before_p)
+            N["bf." + k] = signed(r.before_gain_on_final)
+            if fk == "mv" and f"bp.{h}.fx.{pk}" in N:  # the two filters in one phrase: "0.25" if they agree, "0.31 to 0.32" if not
+                lo, hi = sorted([N[f"bp.{h}.fx.{pk}"], N["bp." + k]], key=lambda v: float(v.replace("$-$", "-")))
+                N[f"bpr.{h}.{pk}"] = lo if lo == hi else f"{lo} to {hi}"
+            N["ag." + k] = signed(r.gain); N["ap." + k] = pval(r.p)
+            N["sl." + k] = signed(r.slope); N["tt." + k] = f"{r.t:.1f}"; N["rr." + k] = f"{100 * r.r2:.0f}"
+            N["w." + k] = f"{r.implied_weight:.2f}"; N["tp." + k] = signed(r.gain_toward_previous)
+            if fk == "mv":
+                p = f"{h}.{pk}"
+                N["n." + p] = f"{int(r.n)}"; N["sdrev." + p] = f"{r.sd_revision:.2f}"; N["zero." + p] = f"{100 * r.share_zero:.0f}"
+                N["pvn." + p] = f"{100 * r.preliminary_vs_no_change:.0f}"; N["tw." + p] = f"{r.t_within_month_pump:.1f}"
+                N["sw." + p] = f"{10 * r.slope_within_month_pump:.2f}"
+        for share, sk in (("0.5", "half"), ("0.6, then 0.42 on the web", "web")):
+            r = ex[(ex.target == target) & (ex["filter"] == FILT["mv"]) & (ex.share == share) & (ex.period == "2002-2026")].iloc[0]
+            N[f"ag.{h}.mv.0226.{sk}"] = signed(r.gain)
+            r = ex[(ex.target == target) & (ex["filter"] == FILT["mv"]) & (ex.share == share) & (ex.period == "2002-2024")].iloc[0]
+            N[f"ag.{h}.mv.0224.{sk}"] = signed(r.gain)
+
+# ---- sampling error and the benchmarks (information of day 21) ----------------------------
+sc = pd.read_csv(OUT / "NoiseFilter" / "scores.csv"); sc = sc[sc.statistic == "median"]
+for h, series in (("1", "michigan_1yr"), ("5", "michigan_5yr")):
+    g = sc[sc.series == series].set_index("forecast")
+    N["noise." + h] = f"{100 * g['noise_share_of_change'].iloc[0]:.0f}"
+    N["own." + h] = signed(g.loc["own past", "r2_2002-2024"]); N["pumprule." + h] = signed(g.loc["pump rule", "r2_2002-2024"])
+    N["d21." + h] = signed(g.loc["filter, pump", "r2_2002-2024"])
+    for per in ("2002-2007", "2008-2014", "2015-2019", "2020-2024", "2025"):
+        N[f"d21.{h}.{per[2:4]}"] = signed(g.loc["filter, pump", f"r2_{per}" if per != "2025" else "r2_2025"])
+    boot = pd.read_csv(OUT / "NoiseFilter" / f"bootstrap_{series}_median.csv", index_col=0)["2002-01":"2024-12"]
+    N["se." + h] = f"{boot['se'].mean():.2f}"; N["nresp." + h] = f"{boot['n'].mean():.0f}"
+
+for name, file in (("fixed", "split_sample.csv"), ("moving", "split_sample_ucsv.csv")):
+    sp = pd.read_csv(OUT / "NoiseFilter" / file)
+    sp = sp[(sp.variant == "pump") & (sp.period == "2002-2024")]
+    for h, series in (("1", "michigan_1yr"), ("5", "michigan_5yr")):
+        m = sp[sp.series == series][["mse_raw", "mse_filtered"]].mean()
+        N[f"cut.{h}.{name}"] = f"{100 * (1 - (m.mse_filtered - m.mse_raw / 2) / (m.mse_raw / 2)):.0f}"
+        by_seed = sp[sp.series == series]
+        N[f"cutwins.{h}.{name}"] = f"{int((by_seed.mse_filtered < by_seed.mse_raw).sum())}"
+        N["nsplit"] = f"{by_seed.seed.nunique()}"
+
+gf = pd.read_csv(OUT / "NoiseFilterGroups" / "scores.csv"); gm = pd.read_csv(OUT / "NoiseFilter" / "groups_ucsv.csv")
+for h, series in (("1", "michigan_1yr"), ("5", "michigan_5yr")):
+    a = gf[(gf.series == series) & (gf.group != "all") & (gf.forecast == "filter, pump")]["r2_2002-2024"]
+    b = gm[(gm.series == series) & (gm.group != "all") & (gm.forecast == "moving variance, pump")]["2002-2024"]
+    N[f"gpos.{h}.fx"] = f"{int((a > 0).sum())}"; N[f"gmed.{h}.fx"] = signed(a.median()); N["ngroups"] = f"{len(a)}"
+    N[f"gpos.{h}.mv"] = f"{int((b > 0).sum())}"; N[f"gmed.{h}.mv"] = signed(b.median())
+    c = gm[(gm.series == series) & (gm.group != "all") & (gm.forecast == "moving variance, pump")]["2026"]
+    N[f"gpos26.{h}.mv"] = f"{int((c > 0).sum())}"
+
+# ---- what moves each survey, and efficiency ---------------------------------------------------
+sv = pd.read_csv(OUT / "SurveyDate_2026" / "results.csv")
+TARGETS = [("michigan_1yr", "Michigan, one year"), ("michigan_5yr", "Michigan, long run"), ("spf_1yr", "SPF, one year"), ("spf_10yr", "SPF, ten years")]
+SETS = [("pump", "Pump price alone"), ("energy", "Energy prices"), ("consumer_prices", "Consumer prices"), ("food", "Food prices"),
+        ("labor", "Labor market"), ("activity", "Activity"), ("financial", "Financial markets"), ("other_survey", "The other survey"),
+        ("news", "News indexes"), ("all", "All variables")]
+fc = pd.read_csv(OUT / "SurveyDate_2026" / "forecasts.csv")
+
+
+def bench(t, name):
+    cut = 21 if t.startswith("michigan") else 0
+    r = json.loads((OUT / "SurveyDate_2026" / "tasks" / f"{t}__{cut}__own__{name}.json").read_text())
+    return pd.Series(r["forecasts"], index=r["periods"])
+
+
+def gains(t, key, model, last_year):
+    """Gain over no-change and over the survey's own past, with p-values, up to a last year."""
+    g = fc[(fc.target == t) & (fc.feature_set == key) & (fc.model == model)].set_index("period")
+    g = g[g.index.str[:4].astype(int) <= last_year]
+    y, f = g.actual.to_numpy(), g.forecast.to_numpy()
+    nc, ar = bench(t, "no_change")[g.index].to_numpy(), bench(t, "ar_direct")[g.index].to_numpy()
+    return {"gain": stats.oos_r2(y, f, nc), "p": stats.diebold_mariano(y, f, nc)["p_value"],
+            "own": stats.oos_r2(y, ar, nc), "gain_own": stats.oos_r2(y, f, ar),
+            "p_own": stats.diebold_mariano(y, f, ar)["p_value"], "n": len(y)}
+
+
+lines = []
+for last, tag in ((2024, ""), (2026, "26")):
+    for t, _ in TARGETS:
+        r = gains(t, "all", "median_of_models", last)
+        N[f"ownsv{tag}.{t}"] = signed(r["own"]); N[f"all{tag}.{t}"] = signed(r["gain"]); N[f"allp{tag}.{t}"] = pval(r["p"])
+        N[f"allown{tag}.{t}"] = signed(r["gain_own"]); N[f"allownp{tag}.{t}"] = pval(r["p_own"]); N[f"nsv{tag}.{t}"] = str(r["n"])
+        r = gains(t, "pump", "ols", last)
+        N[f"pump{tag}.{t}"] = signed(r["gain"]); N[f"pumpp{tag}.{t}"] = pval(r["p"])
+lines.append("Own past readings only & " + " & ".join(N[f"ownsv.{t}"] for t, _ in TARGETS) + " \\\\\n\\midrule")
+for key, label in SETS:
+    cells = []
+    for t, _ in TARGETS:
+        r = gains(t, key, "ols" if key == "pump" else "median_of_models", 2024)
+        cells.append(signed(r["gain"]) + ("*" if r["p"] < 0.05 else ""))
+    lines.append(("\\midrule\n" if key == "all" else "") + label + " & " + " & ".join(cells) + " \\\\")
+cells = []
+for t, _ in TARGETS:
+    r = gains(t, "all", "median_of_models", 2026)
+    cells.append(signed(r["gain"]) + ("*" if r["p"] < 0.05 else ""))
+lines.append("All variables, 2002--2026 & " + " & ".join(cells) + " \\\\")
+head = " & " + " & ".join(l for _, l in TARGETS) + " \\\\\n\\midrule\n"
+(HERE / "tables" / "information.tex").write_text("\\begin{tabular}{lcccc}\n\\toprule\n" + head + "\n".join(lines) + "\n\\bottomrule\n\\end{tabular}\n")
+N["nfeatures"] = f"{int(sv[sv.feature_set == 'all'].n_features.max())}"
+
+er = pd.read_csv(OUT / "SurveyDate_errors_v3" / "results.csv")
+for t, k in (("michigan_1yr_error", "m"), ("spf_1yr_error", "s"), ("michigan_1yr_error_first", "mf"), ("spf_1yr_error_first", "sf")):
+    g = er[er.target == t]
+    a = g[(g.feature_set == "all") & (g.model == "median_of_models")].iloc[0]
+    N[f"eff.{k}"] = signed(a.r2_vs_zero); N[f"effbest.{k}"] = signed(g.r2_vs_zero.max()); N[f"effbestp.{k}"] = pval(g.loc[g.r2_vs_zero.idxmax(), "dm_p_vs_zero"])
+    N[f"effpos.{k}"] = f"{int((g.r2_vs_zero > 0).sum())}"; N[f"effn.{k}"] = f"{len(g)}"; N[f"effminp.{k}"] = f"{g.dm_p_vs_zero.min():.2f}"
+
+# ---- tables of the filter and of the preliminary release ------------------------------------------
+rows = [("Before the release, target: the preliminary reading", "bp", "bpp"), ("Before the release, target: the final reading", "bf", None),
+        ("After the release, gain over the preliminary", "ag", "ap")]
+out = ["\\begin{tabular}{lcccc}", "\\toprule", " & \\multicolumn{2}{c}{One year} & \\multicolumn{2}{c}{Long run} \\\\",
+       "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}", " & Fixed & Moving & Fixed & Moving \\\\", "\\midrule"]
+for pk, pl in (("0224", "2002--2024"), ("0219", "2002--2019"), ("2024", "2020--2024"), ("0226", "2002--2026")):
+    out.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{pl}}}}} \\\\")
+    for label, g, p in rows:
+        cells = []
+        for h in ("1", "5"):
+            for fk in ("fx", "mv"):
+                k = f"{h}.{fk}.{pk}"
+                cells.append(N[f"{g}.{k}"] + (f" ({N[p + '.' + k]})" if p else ""))
+        out.append("\\quad " + label + " & " + " & ".join(cells) + " \\\\")
+out += ["\\bottomrule", "\\end{tabular}"]
+(HERE / "tables" / "release.tex").write_text("\n".join(out) + "\n")
+
+out = ["\\begin{tabular}{lcc}", "\\toprule", " & One year & Long run \\\\", "\\midrule"]
+def row(label, f):
+    out.append(label + " & " + f("1") + " & " + f("5") + " \\\\")
+row("Months", lambda h: N[f"n.{h}.0224"])
+row("Standard deviation of the revision (points)", lambda h: N[f"sdrev.{h}.0224"])
+row("Months with no revision (\\%)", lambda h: N[f"zero.{h}.0224"])
+row("Slope on (filter forecast $-$ preliminary)", lambda h: f"{N[f'sl.{h}.mv.0224']} ({N[f'tt.{h}.mv.0224']})")
+row("Weight the filter implies", lambda h: N[f"w.{h}.mv.0224"])
+row("Share of revision variance explained (\\%)", lambda h: N[f"rr.{h}.mv.0224"])
+row("Gain over the preliminary, implied weight", lambda h: f"{N[f'ag.{h}.mv.0224']} ({N[f'ap.{h}.mv.0224']})")
+row("\\quad filter without pump prices", lambda h: f"{N[f'ag.{h}.mvn.0224']} ({N[f'ap.{h}.mvn.0224']})")
+row("\\quad shrinking toward last month's final", lambda h: N[f"tp.{h}.mv.0224"])
+row("\\quad preliminary at half of the sample", lambda h: N[f"ag.{h}.mv.0224.half"])
+row("Gain, 1994--2001", lambda h: f"{N[f'ag.{h}.mv.9401']} ({N[f'ap.{h}.mv.9401']})")
+row("Gain, 2025--2026", lambda h: f"{N[f'ag.{h}.mv.2526']} ({N[f'ap.{h}.mv.2526']})")
+out += ["\\bottomrule", "\\end{tabular}"]
+(HERE / "tables" / "revision.tex").write_text("\n".join(out) + "\n")
+
+body = ["\\makeatletter", "\\newcommand{\\N}[1]{\\@ifundefined{N@#1}{\\PackageError{paper}{Unknown number #1}{Run make_numbers.py}}{\\csname N@#1\\endcsname}}"]
+body += [f"\\@namedef{{N@{k}}}{{{v}}}" for k, v in sorted(N.items())] + ["\\makeatother"]
+(HERE / "numbers.tex").write_text("\n".join(body) + "\n")
+print(len(N), "numbers;", "tables: information, release, revision")
