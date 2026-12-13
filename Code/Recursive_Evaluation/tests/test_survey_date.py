@@ -192,3 +192,19 @@ def test_realized_inflation_keeps_its_dates_when_a_month_was_never_published(mon
     assert np.allclose(monthly, 100 * (1.002 ** 12 - 1))          # twelve months everywhere, never thirteen
     assert monthly.index[-1] == pd.Period("2025-10", freq="M")
     assert np.allclose(quarterly, 100 * (1.002 ** 12 - 1))
+
+
+def test_first_release_inflation_has_no_hole_at_a_month_never_published(monkeypatch):
+    obs = pd.period_range("2023-01", "2026-10", freq="M")
+    level = pd.Series(100.0 * 1.002 ** np.arange(len(obs)), index=obs)
+    table = {}
+    for vintage in pd.period_range("2024-02", "2026-11", freq="M"):
+        col = level.where(obs < vintage)                  # a vintage holds the months before it
+        col[pd.Period("2025-10", freq="M")] = np.nan     # this month is in no vintage
+        table[f"PCPI{str(vintage.year)[2:]}M{vintage.month}"] = col
+    monkeypatch.setattr(sd, "_rtdsm", lambda raw_dir, file: pd.DataFrame(table, index=obs))
+    monthly, _ = sd.realized_inflation("unused", first_release=True)
+    assert pd.Period("2024-10", freq="M") in monthly.index           # the year that ends in October 2025
+    wanted = pd.period_range(monthly.index[0], monthly.index[-1], freq="M")
+    assert list(monthly.index) == list(wanted)
+    assert np.allclose(monthly, 100 * (1.002 ** 12 - 1))

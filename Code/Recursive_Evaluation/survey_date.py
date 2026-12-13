@@ -507,15 +507,20 @@ def realized_inflation(raw_dir: str, first_release: bool = False):
         return monthly.dropna(), quarterly.dropna()
 
     def as_first_known(last_month: pd.Period) -> Optional[pd.Series]:
-        vintage = last_month + 1
-        name = f"PCPI{str(vintage.year)[2:]}M{vintage.month}"
-        if name in table.columns:
-            col = complete(table[name])
-        elif vintage < pd.Period("1998-11", freq="M"):
+        if last_month + 1 < pd.Period("1998-11", freq="M"):
             col = complete(table[table.columns[0]])
-        else:
-            return None
-        return col if last_month in col.index else None
+            return col if last_month in col.index else None
+        # Normally the vintage of the following month. When that vintage does
+        # not hold the month (October 2025 was never published, and the later
+        # vintages bracket it), the first of the next three that does.
+        for ahead in range(1, 5):
+            vintage = last_month + ahead
+            name = f"PCPI{str(vintage.year)[2:]}M{vintage.month}"
+            if name in table.columns:
+                col = complete(table[name])
+                if last_month in col.index:
+                    return col
+        return None
 
     monthly, quarterly = {}, {}
     for m in latest.index:
