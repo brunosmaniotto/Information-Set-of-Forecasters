@@ -180,6 +180,13 @@ BY_HAND = {
 }
 
 
+def release_day(text: str, year: int, month: int) -> float:
+    """Day of the month on the report's date line (the first date of the report's own month and year)."""
+    days = re.findall(r"\b%s\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+%d\b" % (MONTHS[month - 1], year), text)
+    days = [int(d) for d in days if 1 <= int(d) <= 31]
+    return float(days[0]) if days else np.nan
+
+
 def parse_all(cache_dir: Path, entries: List[Dict]) -> pd.DataFrame:
     """One row per report: the two readings, how they were set, and the sentences they came from."""
     rows = []
@@ -187,8 +194,10 @@ def parse_all(cache_dir: Path, entries: List[Dict]) -> pd.DataFrame:
         pdf = report_path(cache_dir, e)
         if not pdf.exists() or pdf.stat().st_size < 2000:
             continue
-        found, kept = parse_text(text_of(pdf), e["month"])
+        text = text_of(pdf)
+        found, kept = parse_text(text, e["month"])
         rows.append(dict(month=f"{e['year']}-{e['month']:02d}", docid=e["docid"],
+                         release_day=release_day(text, e["year"], e["month"]),
                          prelim_1yr=found["short"][0] if found["short"] else np.nan,
                          prelim_5yr=found["long"][0] if found["long"] else np.nan,
                          source="report text, by rule", sentences=" || ".join(kept)))
@@ -204,7 +213,7 @@ def load_preliminary(raw_dir: Path) -> pd.DataFrame:
     """The parsed readings, indexed by month."""
     d = pd.read_csv(Path(raw_dir) / "surveys" / "michigan" / "michigan_preliminary_readings.csv", index_col=0)
     d.index = pd.PeriodIndex(d.index, freq="M")
-    return d[["prelim_1yr", "prelim_5yr"]]
+    return d[["prelim_1yr", "prelim_5yr", "release_day"]]
 
 
 def combine(preliminary, prior_mean, prior_gain, sampling_variance, phi=0.6):

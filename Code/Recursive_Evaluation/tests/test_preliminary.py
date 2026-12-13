@@ -72,3 +72,9 @@ def test_forecast_is_the_best_linear_one_in_a_simulated_survey():
     best = np.polyfit(prior - first, final - first, 1)[0]
     assert weight == pytest.approx(best, abs=0.01)
     assert np.mean((final - forecast) ** 2) < np.mean((final - first) ** 2)
+
+
+def test_release_day_is_the_first_date_of_the_reports_own_month():
+    text = "Subject: Preliminary results from the March 1991 survey. March 15, 1991 The final results will be available on April 2nd."
+    assert pre.release_day(text, 1991, 3) == 15
+    assert np.isnan(pre.release_day("No date line here, only February 2, 2020.", 2020, 3))
