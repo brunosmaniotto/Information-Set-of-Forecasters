@@ -40,8 +40,10 @@ def fake_sources(monkeypatch):
               "rtdsm_hstartsmvmd.xlsx": _vintage_table("HSTARTS", 6)}
     monkeypatch.setattr(sd, "_eia", lambda raw_dir, file: prices[file])
     monkeypatch.setattr(sd, "_treasury", lambda raw_dir: yields)
+    news = pd.DataFrame({"epu": np.log(_daily(7)), "sent": np.log(_daily(8))})
+    monkeypatch.setattr(sd, "_news", lambda raw_dir: news)
     monkeypatch.setattr(sd, "_rtdsm", lambda raw_dir, file: tables[file])
-    return prices, yields, tables
+    return prices, [yields, news], tables
 
 
 def test_mean_between_is_open_at_the_start_and_closed_at_the_end():
@@ -68,13 +70,14 @@ def test_before_the_archive_the_first_vintage_is_cut_at_the_release_lag():
 
 
 def test_daily_block_ignores_everything_after_the_cutoff(fake_sources):
-    prices, yields, _ = fake_sources
+    prices, daily_frames, _ = fake_sources
     asof = pd.Timestamp("2006-05-21")
     args = ("raw", pd.Timestamp("2006-04-30"), asof, pd.Timestamp("2006-03-31"), pd.Timestamp("2006-04-30"))
     before = sd.daily_block(*args)
     for s in prices.values():
         s[s.index > asof] *= 5.0
-    yields[yields.index > asof] += 3.0
+    for frame in daily_frames:
+        frame[frame.index > asof] += 3.0
     after = sd.daily_block(*args)
     assert before == after
     prices["eia_gasoline_regular_weekly.xls"][asof] *= 2.0

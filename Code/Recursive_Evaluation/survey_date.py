@@ -12,6 +12,9 @@ module rebuilds the features as they stood on a given day:
     vintage that existed on that day (monthly vintages show the data as of
     the middle of each month); the unemployment rate is the exception, see
     release_block;
+  * two indexes of newspaper content up to that day: economic policy
+    uncertainty (Baker, Bloom and Davis) and news sentiment (San Francisco
+    Fed). The articles were public on the day; the indexes were built later;
   * the other survey, as last published before that day;
   * the survey's own past.
 
@@ -21,7 +24,8 @@ the survey's true deadline date).
 
 Raw files are in Input/Data/raw/monthly. Sources: eia.gov (pet_pri_gnd,
 pet_pri_spt), home.treasury.gov (daily Treasury par yield curve rates),
-philadelphiafed.org (real-time data set; SPF deadline dates).
+philadelphiafed.org (real-time data set; SPF deadline dates),
+policyuncertainty.com (daily index), frbsf.org (daily news sentiment).
 """
 
 from functools import lru_cache
@@ -46,6 +50,7 @@ CATEGORIES = {
     "activity": ["ip_", "hstarts_"],
     "financial": ["y10_", "y2_", "y3m_", "slope_"],
     "other_survey": ["spf_", "mich_"],
+    "news": ["epu_", "sent_"],
 }
 
 
@@ -94,6 +99,18 @@ def _treasury(raw_dir: str) -> pd.DataFrame:
     out = pd.concat(frames).sort_index()
     out.columns = ["y3m", "y2", "y10"]
     return out
+
+
+@lru_cache(maxsize=None)
+def _news(raw_dir: str) -> pd.DataFrame:
+    """Daily newspaper indexes: log policy uncertainty and news sentiment."""
+    folder = Path(raw_dir) / "monthly"
+    epu = pd.read_csv(folder / "epu_daily.csv")
+    epu.index = pd.to_datetime(dict(year=epu["year"], month=epu["month"], day=epu["day"]))
+    sent = pd.read_excel(folder / "frbsf_news_sentiment.xlsx", sheet_name="Data", engine="calamine")
+    sent.index = pd.to_datetime(sent["date"])
+    return pd.DataFrame({"epu": np.log(epu["daily_policy_index"].clip(lower=1.0)),
+                         "sent": sent["News Sentiment"]}).sort_index()
 
 
 @lru_cache(maxsize=None)
@@ -212,6 +229,12 @@ def daily_block(raw_dir: str, now_start: pd.Timestamp, now_end: pd.Timestamp,
         if include_now:
             out[f"{col}_chg"] = now - _mean_between(t[col], ref_start, ref_end)
     out["slope_10y_3m"] = out["y10_level"] - _mean_between(t["y3m"], start, end)
+    news = _news(raw_dir)
+    for col in ("epu", "sent"):
+        now = _mean_between(news[col], start, end)
+        out[f"{col}_level"] = now
+        if include_now:
+            out[f"{col}_chg"] = now - _mean_between(news[col], ref_start, ref_end)
     return out
 
 
