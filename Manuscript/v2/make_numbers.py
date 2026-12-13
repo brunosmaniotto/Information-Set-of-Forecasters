@@ -2,8 +2,10 @@
 
     PYTHONPATH=. python Manuscript/v2/make_numbers.py
 
-Run after run_noise_filter, run_noise_filter_groups, run_survey_date (to 2026,
-and the error targets) and run_preliminary --exact. The text writes \\N{key};
+Run after run_noise_filter, run_noise_filter_groups, run_preliminary --exact,
+run_survey_date (to 2026, into Output/SurveyDate_2026; the error targets, into
+Output/SurveyDate_errors_v3; and `--targets michigan_1yr michigan_5yr --cutoffs -1
+--out-dir Output/SurveyDate_release`, the day before each preliminary release). The text writes \\N{key};
 a key that this script did not define stops the LaTeX run.
 """
 import json
@@ -44,6 +46,8 @@ for h, target in (("1", "michigan_1yr"), ("5", "michigan_5yr")):
             if fk == "mv" and f"bp.{h}.fx.{pk}" in N:  # the two filters in one phrase: "0.25" if they agree, "0.31 to 0.32" if not
                 lo, hi = sorted([N[f"bp.{h}.fx.{pk}"], N["bp." + k]], key=lambda v: float(v.replace("$-$", "-")))
                 N[f"bpr.{h}.{pk}"] = lo if lo == hi else f"{lo} to {hi}"
+                lo, hi = sorted([N[f"bf.{h}.fx.{pk}"], N["bf." + k]], key=lambda v: float(v.replace("$-$", "-")))
+                N[f"bpr.f.{h}.{pk}"] = lo if lo == hi else f"{lo} to {hi}"
             N["ag." + k] = signed(r.gain); N["ap." + k] = pval(r.p)
             N["sl." + k] = signed(r.slope); N["tt." + k] = f"{r.t:.1f}"; N["rr." + k] = f"{100 * r.r2:.0f}"
             N["w." + k] = f"{r.implied_weight:.2f}"; N["tp." + k] = signed(r.gain_toward_previous)
@@ -95,12 +99,15 @@ TARGETS = [("michigan_1yr", "Michigan, one year"), ("michigan_5yr", "Michigan, l
 SETS = [("pump", "Pump price alone"), ("energy", "Energy prices"), ("consumer_prices", "Consumer prices"), ("food", "Food prices"),
         ("labor", "Labor market"), ("activity", "Activity"), ("financial", "Financial markets"), ("other_survey", "The other survey"),
         ("news", "News indexes"), ("all", "All variables")]
-fc = pd.read_csv(OUT / "SurveyDate_2026" / "forecasts.csv")
+# Michigan: information of the day before each month's preliminary release (cutoff -1).
+# SPF: information of the survey deadline (cutoff 0).
+RUNS = {"michigan": ("SurveyDate_release", -1), "spf": ("SurveyDate_2026", 0)}
+fc = pd.concat([pd.read_csv(OUT / d / "forecasts.csv").query("cutoff == @c") for d, c in RUNS.values()])
 
 
 def bench(t, name):
-    cut = 21 if t.startswith("michigan") else 0
-    r = json.loads((OUT / "SurveyDate_2026" / "tasks" / f"{t}__{cut}__own__{name}.json").read_text())
+    d, cut = RUNS[t.split("_")[0]]
+    r = json.loads((OUT / d / "tasks" / f"{t}__{cut}__own__{name}.json").read_text())
     return pd.Series(r["forecasts"], index=r["periods"])
 
 

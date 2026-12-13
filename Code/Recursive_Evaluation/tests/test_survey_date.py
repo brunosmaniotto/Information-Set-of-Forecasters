@@ -208,3 +208,29 @@ def test_first_release_inflation_has_no_hole_at_a_month_never_published(monkeypa
     wanted = pd.period_range(monthly.index[0], monthly.index[-1], freq="M")
     assert list(monthly.index) == list(wanted)
     assert np.allclose(monthly, 100 * (1.002 ** 12 - 1))
+
+
+def test_release_days_are_read_by_month(tmp_path):
+    folder = tmp_path / "surveys" / "michigan"
+    folder.mkdir(parents=True)
+    (folder / "michigan_preliminary_readings.csv").write_text(
+        "month,docid,release_day,prelim_1yr,prelim_5yr\n2005-03,1,11,3.0,2.9\n2005-04,2,,3.1,2.9\n")
+    days = sd.load_release_days(str(tmp_path))
+    assert days[pd.Period("2005-03", freq="M")] == 11 and np.isnan(days[pd.Period("2005-04", freq="M")])
+
+
+def test_before_release_cutoff_is_the_day_before_each_months_release(fake_sources, monkeypatch):
+    months = pd.period_range("2005-01", "2005-06", freq="M")
+    days = pd.Series([14.0, 11.0, np.nan, 5.0, 21.0, 14.0], index=months)
+    quarters = pd.period_range("2003Q1", "2005Q2", freq="Q")
+    monkeypatch.setattr(sd, "load_release_days", lambda raw_dir: days)
+    monkeypatch.setattr(sd, "load_spf_levels", lambda raw_dir: pd.DataFrame(
+        {"spf_1yr": np.linspace(2, 3, len(quarters)), "spf_10yr": 2.5}, index=quarters))
+    monkeypatch.setattr(sd, "load_spf_deadlines", lambda raw_dir: pd.DataFrame(
+        {"release": [q.to_timestamp() + pd.Timedelta(days=45) for q in quarters]}, index=quarters))
+    sd.michigan_features.cache_clear()
+    exact = sd.michigan_features("unused", sd.BEFORE_RELEASE, "2005-01", "2005-06")
+    for month, day in zip(months, days.fillna(sd.DEFAULT_RELEASE_DAY)):
+        fixed = sd.michigan_features("unused", int(day) - 1, "2005-01", "2005-06")
+        pd.testing.assert_series_equal(exact.loc[month], fixed.loc[month])
+    sd.michigan_features.cache_clear()

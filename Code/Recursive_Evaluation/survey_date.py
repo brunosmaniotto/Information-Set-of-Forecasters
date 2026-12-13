@@ -383,16 +383,32 @@ def _target_data(name: str, column: str, y: pd.Series, features: pd.DataFrame,
 # Michigan, by month
 # --------------------------------------------------------------------------
 
+BEFORE_RELEASE = -1          # cutoff_day code: the day before the preliminary release
+DEFAULT_RELEASE_DAY = 13     # for the few months whose report does not give its date
+
+
+def load_release_days(raw_dir: str) -> pd.Series:
+    """Day of the month on which each preliminary report was released, as read from the reports."""
+    file = Path(raw_dir) / "surveys" / "michigan" / "michigan_preliminary_readings.csv"
+    if not file.exists():
+        raise FileNotFoundError(f"{file}: run run_preliminary --fetch to build it from the survey's reports")
+    d = pd.read_csv(file, index_col=0)["release_day"]
+    d.index = pd.PeriodIndex(d.index, freq="M")
+    return d
+
+
 @lru_cache(maxsize=None)
 def michigan_features(data_dir: str, cutoff_day: int = CUTOFF_DAY,
                       sample_start: str = "1992-01", sample_end: str = "2025-12") -> pd.DataFrame:
     """Features known on day `cutoff_day` of each survey month.
 
     cutoff_day 0 is the last day of the month before: nothing from the survey
-    month itself is used.
+    month itself is used. cutoff_day BEFORE_RELEASE (-1) is the day before the
+    survey's preliminary release of that month, a date that differs by month.
     """
     raw_dir = str(Path(data_dir) / "raw")
     months = pd.period_range(sample_start, sample_end, freq="M")
+    release_day = load_release_days(raw_dir).reindex(months).fillna(DEFAULT_RELEASE_DAY) if cutoff_day == BEFORE_RELEASE else None
     spf = load_spf_levels(raw_dir)
     releases = load_spf_deadlines(raw_dir)["release"]
     rows = []
@@ -400,12 +416,14 @@ def michigan_features(data_dir: str, cutoff_day: int = CUTOFF_DAY,
         first = month.to_timestamp()
         prev_first = (month - 1).to_timestamp()
         prev_last = first - pd.Timedelta(days=1)
-        if cutoff_day > 0:
+        if cutoff_day == BEFORE_RELEASE:
+            asof = first + pd.Timedelta(days=int(release_day[month]) - 2)
+        elif cutoff_day > 0:
             asof = min(first + pd.Timedelta(days=cutoff_day - 1), month.to_timestamp(how="end").normalize())
         else:
             asof = prev_last
         row = daily_block(raw_dir, prev_last, asof, prev_first - pd.Timedelta(days=1), prev_last,
-                          include_now=cutoff_day > 0)
+                          include_now=cutoff_day != 0)
         row.update(release_block(raw_dir, asof))
         known = releases[releases <= asof].index
         known = [q for q in known if q in spf.index and np.isfinite(spf.loc[q, "spf_1yr"])]
