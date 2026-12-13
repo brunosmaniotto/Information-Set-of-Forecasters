@@ -34,8 +34,9 @@ from .survey_date import (CATEGORIES, build_michigan_error_monthly, build_michig
 
 MICHIGAN = ["michigan_1yr", "michigan_5yr"]
 SPF = ["spf_1yr", "spf_10yr"]
-ERRORS = ["michigan_1yr_error", "spf_1yr_error"]
-MONTHLY = MICHIGAN + ["michigan_1yr_error"]
+# The targets ending in _first measure realized inflation with the first-release CPI.
+ERRORS = ["michigan_1yr_error", "spf_1yr_error", "michigan_1yr_error_first", "spf_1yr_error_first"]
+MONTHLY = MICHIGAN + ["michigan_1yr_error", "michigan_1yr_error_first"]
 # Benchmarks: for a survey reading, its last value and the regression on its
 # own past; for a forecast error, zero (the survey is right) and the mean of
 # the errors known so far (a constant bias).
@@ -53,11 +54,11 @@ def build(target, data_dir, cutoff, feature_set, eval_start=None):
         kwargs["columns"] = ["gas_chg"]
     elif feature_set != "all":
         kwargs["categories"] = [feature_set]
-    if target == "michigan_1yr_error":
-        return build_michigan_error_monthly(Path(data_dir), cutoff_day=cutoff,
+    if target.startswith("michigan_1yr_error"):
+        return build_michigan_error_monthly(Path(data_dir), cutoff_day=cutoff, first_release=target.endswith("_first"),
                                             eval_start=eval_start or "2002-01", **kwargs)
-    if target == "spf_1yr_error":
-        return build_spf_error_deadline(Path(data_dir), days_before=cutoff,
+    if target.startswith("spf_1yr_error"):
+        return build_spf_error_deadline(Path(data_dir), days_before=cutoff, first_release=target.endswith("_first"),
                                         eval_start=eval_start or "2002Q1", **kwargs)
     if target in MICHIGAN:
         return build_michigan_monthly(target, Path(data_dir), cutoff_day=cutoff,

@@ -79,8 +79,14 @@ def load_michigan_monthly(raw_dir: str) -> pd.DataFrame:
     out = pd.DataFrame({
         "michigan_1yr": pd.to_numeric(rows[2], errors="coerce").to_numpy(),
         "michigan_5yr": pd.to_numeric(rows[3], errors="coerce").to_numpy(),
-    }, index=idx)
-    return out.sort_index()
+    }, index=idx).sort_index()
+    # Later months, from the survey's data site (same numbers where they overlap).
+    update = path.with_name("michigan_medians_update.csv")
+    if update.exists():
+        new = pd.read_csv(update, index_col=0)
+        new.index = pd.PeriodIndex(new.index, freq="M")
+        out = pd.concat([out, new[new.index > out.index[-1]][out.columns]])
+    return out
 
 
 @lru_cache(maxsize=None)
@@ -176,7 +182,10 @@ def load_spf_levels(raw_dir: str) -> pd.DataFrame:
     is not used: its column spf_10yr holds INFCPI1YR and its column spf_1yr
     the mean forecast for the single quarter four quarters ahead (CPI6).
     """
-    sheet = pd.read_excel(Path(raw_dir) / "surveys" / "spf" / "spf10years.xlsx")
+    folder = Path(raw_dir) / "surveys" / "spf"
+    # inflation.xlsx is a later download of the same Philadelphia Fed file.
+    newer = folder / "inflation.xlsx"
+    sheet = pd.read_excel(newer if newer.exists() else folder / "spf10years.xlsx")
     idx = pd.PeriodIndex([pd.Period(f"{int(y)}Q{int(q)}", freq="Q")
                           for y, q in zip(sheet["YEAR"], sheet["QUARTER"])])
     out = pd.DataFrame({
@@ -409,12 +418,12 @@ def michigan_features(data_dir: str, cutoff_day: int = CUTOFF_DAY,
 
 
 def build_michigan_monthly(column: str, data_dir: Path, eval_start: str = "2002-01",
-                           sample_start: str = "1992-01", sample_end: str = "2025-12",
+                           sample_start: str = "1992-01", sample_end: Optional[str] = None,
                            cutoff_day: int = CUTOFF_DAY,
                            categories: Optional[Sequence[str]] = None,
                            columns: Optional[Sequence[str]] = None) -> TargetData:
     y = load_michigan_monthly(str(Path(data_dir) / "raw"))[column].dropna()
-    features = michigan_features(str(data_dir), cutoff_day, sample_start, sample_end)
+    features = michigan_features(str(data_dir), cutoff_day, sample_start, sample_end or str(y.index[-1]))
     return _target_data(f"{column}_monthly", column, y, features,
                         pd.Period(eval_start, freq="M"), categories, columns)
 
@@ -466,21 +475,64 @@ def build_spf_deadline(column: str, data_dir: Path, eval_start: str = "2002Q1",
 # Forecast errors, dated at the survey
 # --------------------------------------------------------------------------
 
-def realized_inflation(raw_dir: str):
+def realized_inflation(raw_dir: str, first_release: bool = False):
     """CPI inflation over the year after each month, and after each quarter.
 
-    Latest vintage of the consumer price index. Monthly: the twelve-month
-    change from month m to m + 12. Quarterly: the change in the quarterly
-    average from quarter q to q + 4, which is what the SPF one-year forecast
-    (the average of the four quarters after the survey quarter) refers to.
+    Monthly: the twelve-month change from month m to m + 12. Quarterly: the
+    change in the quarterly average from quarter q to q + 4, which is what the
+    SPF one-year forecast (the average of the four quarters after the survey
+    quarter) refers to.
+
+    By default both ends come from the latest vintage of the consumer price
+    index. With first_release they come from the first monthly vintage that
+    holds the last month of the year in question, so the realized figure is
+    the one known when the year ended (months before the archive starts in
+    November 1998 use its first vintage).
     """
     table = _rtdsm(raw_dir, "rtdsm_pcpimvmd.xlsx")
-    cpi = table[table.columns[-1]].dropna()
-    monthly = 100 * (cpi.shift(-12) / cpi - 1)
-    by_quarter = cpi.groupby(cpi.index.asfreq("Q"))
-    quarterly_level = by_quarter.mean()[by_quarter.count() == 3]
-    quarterly = 100 * (quarterly_level.shift(-4) / quarterly_level - 1)
-    return monthly.dropna(), quarterly.dropna()
+
+    def complete(col: pd.Series) -> pd.Series:
+        """A vintage on consecutive months. A month that was never published
+        (October 2025) is filled by interpolating the log index."""
+        col = col.dropna()
+        full = col.reindex(pd.period_range(col.index[0], col.index[-1], freq="M"))
+        return np.exp(np.log(full).interpolate(limit_area="inside"))
+
+    latest = complete(table[table.columns[-1]])
+    if not first_release:
+        monthly = 100 * (latest.shift(-12) / latest - 1)
+        by_quarter = latest.groupby(latest.index.asfreq("Q"))
+        quarterly_level = by_quarter.mean()[by_quarter.count() == 3]
+        quarterly = 100 * (quarterly_level.shift(-4) / quarterly_level - 1)
+        return monthly.dropna(), quarterly.dropna()
+
+    def as_first_known(last_month: pd.Period) -> Optional[pd.Series]:
+        vintage = last_month + 1
+        name = f"PCPI{str(vintage.year)[2:]}M{vintage.month}"
+        if name in table.columns:
+            col = complete(table[name])
+        elif vintage < pd.Period("1998-11", freq="M"):
+            col = complete(table[table.columns[0]])
+        else:
+            return None
+        return col if last_month in col.index else None
+
+    monthly, quarterly = {}, {}
+    for m in latest.index:
+        col = as_first_known(m + 12)
+        if col is not None and m in col.index:
+            monthly[m] = 100 * (col[m + 12] / col[m] - 1)
+    for q in sorted(set(latest.index.asfreq("Q"))):
+        end = (q + 4).asfreq("M", how="end")
+        col = as_first_known(end)
+        if col is None:
+            continue
+        months_now = pd.period_range(q.asfreq("M", how="start"), q.asfreq("M", how="end"), freq="M")
+        months_then = pd.period_range((q + 4).asfreq("M", how="start"), end, freq="M")
+        now, then = col.reindex(months_now), col.reindex(months_then)
+        if now.notna().all() and then.notna().all():     # a month can be missing (October 2025)
+            quarterly[q] = 100 * (then.mean() / now.mean() - 1)
+    return (pd.Series(monthly).sort_index(), pd.Series(quarterly).sort_index())
 
 
 def _error_target_data(name: str, column: str, forecast: pd.Series, realized: pd.Series,
@@ -516,11 +568,12 @@ def _error_target_data(name: str, column: str, forecast: pd.Series, realized: pd
 def build_michigan_error_monthly(data_dir: Path, eval_start: str = "2002-01",
                                  cutoff_day: int = CUTOFF_DAY,
                                  categories: Optional[Sequence[str]] = None,
-                                 columns: Optional[Sequence[str]] = None) -> TargetData:
+                                 columns: Optional[Sequence[str]] = None,
+                                 first_release: bool = False) -> TargetData:
     """Error of the Michigan one-year median, by survey month (known 13 months later)."""
     raw_dir = str(Path(data_dir) / "raw")
     forecast = load_michigan_monthly(raw_dir)["michigan_1yr"].dropna()
-    realized, _ = realized_inflation(raw_dir)
+    realized, _ = realized_inflation(raw_dir, first_release)
     features = michigan_features(str(data_dir), cutoff_day)
     return _error_target_data("michigan_1yr_error_monthly", "michigan_1yr", forecast, realized,
                               features, 13, pd.Period(eval_start, freq="M"), categories, columns)
@@ -528,11 +581,12 @@ def build_michigan_error_monthly(data_dir: Path, eval_start: str = "2002-01",
 
 def build_spf_error_deadline(data_dir: Path, eval_start: str = "2002Q1", days_before: int = 0,
                              categories: Optional[Sequence[str]] = None,
-                             columns: Optional[Sequence[str]] = None) -> TargetData:
+                             columns: Optional[Sequence[str]] = None,
+                             first_release: bool = False) -> TargetData:
     """Error of the SPF one-year median, by survey quarter (known 5 quarters later)."""
     raw_dir = str(Path(data_dir) / "raw")
     forecast = load_spf_levels(raw_dir)["spf_1yr"].dropna()
-    _, realized = realized_inflation(raw_dir)
+    _, realized = realized_inflation(raw_dir, first_release)
     features = spf_features(str(data_dir), "1992Q1", days_before)
     return _error_target_data("spf_1yr_error_deadline", "spf_1yr", forecast, realized,
                               features, 5, pd.Period(eval_start, freq="Q"), categories, columns)

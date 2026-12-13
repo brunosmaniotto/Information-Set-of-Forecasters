@@ -157,3 +157,38 @@ def test_alfred_series_is_read_as_of_the_release_date(tmp_path, monkeypatch):
     assert list(after) == [100.5, 101.5, 102.0]
     early = sd._alfred_asof("raw", "X", pd.Timestamp("2006-05-01"))    # before the archive
     assert list(early) == [100.0]
+
+
+def test_first_release_inflation_uses_the_vintage_of_the_year_end(monkeypatch):
+    obs = pd.period_range("1997-01", "2005-12", freq="M")
+    table = {}
+    for v in pd.period_range("1998-11", "2006-01", freq="M"):
+        col = pd.Series(100.0 + np.arange(len(obs)), index=obs)
+        col[obs >= v] = np.nan
+        if v > pd.Period("2003-06", freq="M"):
+            col = col * 2.0 + 7.0            # a later rebasing and revision
+        table[f"PCPI{str(v.year)[2:]}M{v.month}"] = col
+    monkeypatch.setattr(sd, "_rtdsm", lambda raw_dir, file: pd.DataFrame(table, index=obs))
+    monthly, quarterly = sd.realized_inflation("unused", first_release=True)
+    m = pd.Period("2001-03", freq="M")
+    first = table["PCPI02M4"]                 # first vintage that holds March 2002
+    assert monthly[m] == pytest.approx(100 * (first[m + 12] / first[m] - 1))
+    latest, _ = sd.realized_inflation("unused")
+    assert monthly[m] != pytest.approx(latest[m])
+    q = pd.Period("2001Q1", freq="Q")
+    months = lambda qq: pd.period_range(qq.asfreq("M", how="start"), qq.asfreq("M", how="end"), freq="M")
+    vint = table["PCPI02M4"]
+    assert quarterly[q] == pytest.approx(100 * (vint[months(q + 4)].mean() / vint[months(q)].mean() - 1))
+    assert monthly.index[-1] == pd.Period("2004-12", freq="M")      # needs the vintage of January 2006
+
+
+def test_realized_inflation_keeps_its_dates_when_a_month_was_never_published(monkeypatch):
+    obs = pd.period_range("2020-01", "2026-10", freq="M")
+    level = pd.Series(100.0 * 1.002 ** np.arange(len(obs)), index=obs)
+    with_gap = level.copy()
+    with_gap[pd.Period("2025-10", freq="M")] = np.nan
+    monkeypatch.setattr(sd, "_rtdsm", lambda raw_dir, file: pd.DataFrame({"PCPI26M11": with_gap}))
+    monthly, quarterly = sd.realized_inflation("unused")
+    assert np.allclose(monthly, 100 * (1.002 ** 12 - 1))          # twelve months everywhere, never thirteen
+    assert monthly.index[-1] == pd.Period("2025-10", freq="M")
+    assert np.allclose(quarterly, 100 * (1.002 ** 12 - 1))
