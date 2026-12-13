@@ -90,7 +90,8 @@ def run_series(name, stat, y, r, pump, out: Path):
         forecasts[f"filter, {variant}"] = f["forecast"]
         m = f["2002-01":"2024-12"]
         extra[f"filter, {variant}"] = {"mean_gain": m["gain"].mean(), "q_last": m["q"].iloc[-1],
-                                       "beta_last": m["beta"].iloc[-1]}
+                                       "beta_last": m["beta"].iloc[-1],
+                                       "filtered_variance": (m["filtered_sd"] ** 2).mean()}
     rows = score(y, forecasts)
     d = y.diff()["2002-01":"2024-12"]
     noise = (r + r.shift(1))["2002-01":"2024-12"].mean()

@@ -22,6 +22,14 @@ medians; none of its choices of windows is used here):
    beta, q_beta = 0), "pump_tv" (beta a random walk).
 4. The first forecast is for 2002-01; the sample starts with the individual
    answers in 1992-01.
+
+Added after the first results were seen (the filter lagged behind the rise of
+early 2025): variant "pump_jump", in which the shock to the signal is a
+mixture of two normals, a usual one with variance q and a rare large one with
+variance kappa * q that arrives with probability pi.  q, kappa and pi are
+estimated by maximum likelihood on earlier data; the two branches are merged
+into one normal after each observation.  It is reported beside the others,
+not instead of them.
 """
 
 from __future__ import annotations
@@ -40,7 +48,7 @@ except ImportError:  # pragma: no cover
             return f
         return wrap(args[0]) if args and callable(args[0]) else wrap
 
-VARIANTS = ("level", "pump", "pump_tv")
+VARIANTS = ("level", "pump", "pump_tv", "pump_jump")
 BURN = 12            # first observations left out of the likelihood (diffuse start)
 LOG_Q_BOUNDS = (-14.0, 1.0)
 
@@ -198,6 +206,65 @@ def _run(y, g, r, q, q_beta, use_pump, n_use):
     return pred, filt, filt_var, gain, beta, loglik
 
 
+@njit(cache=True)
+def _run_ar(y, g, r, rho, q, use_pump, n_use):
+    """As _run with a constant pump response, for a panel survey: the sampling
+    error is persistent because most respondents answer again the next month,
+    error_t = rho * error_{t-1} + u_t with variance r_t.  The state is
+    (signal, beta, c, error).  With rho = 0 this is _run."""
+    n = len(y)
+    pred = np.full(n, np.nan)
+    filt = np.full(n, np.nan)
+    filt_var = np.full(n, np.nan)
+    gain = np.full(n, np.nan)
+    beta = np.full(n, np.nan)
+    x = np.zeros(4)
+    P = np.zeros((4, 4))
+    first = 0
+    while first < n and np.isnan(y[first]):
+        first += 1
+    if first >= n:
+        return pred, filt, filt_var, gain, beta, 0.0
+    r0 = r[first] if not np.isnan(r[first]) else 0.05
+    x[0] = y[first]
+    P[0, 0] = r0
+    P[3, 3] = r0
+    P[0, 3] = -r0
+    P[3, 0] = -r0
+    P[1, 1] = 1.0 if use_pump else 0.0
+    P[2, 2] = 1.0
+    filt[first] = x[0]
+    filt_var[first] = P[0, 0]
+    T = np.eye(4)
+    T[0, 2] = 1.0
+    T[3, 3] = rho
+    loglik = 0.0
+    seen = 1
+    for t in range(first + 1, n):
+        rt = r[t] if not np.isnan(r[t]) else 0.05
+        T[0, 1] = g[t] if (use_pump and not np.isnan(g[t])) else 0.0
+        x = T @ x
+        P = T @ P @ T.T
+        P[0, 0] += q
+        P[3, 3] += rt * (1.0 - rho * rho)
+        pred[t] = x[0] + x[3]
+        if not np.isnan(y[t]):
+            F = P[0, 0] + 2.0 * P[0, 3] + P[3, 3]
+            v = y[t] - x[0] - x[3]
+            col = P[:, 0] + P[:, 3]
+            K = col / F
+            if seen >= BURN and t < n_use:
+                loglik += -0.5 * (np.log(2 * np.pi * F) + v * v / F)
+            x = x + K * v
+            P = P - np.outer(K, col)
+            gain[t] = K[0]
+            seen += 1
+        filt[t] = x[0]
+        filt_var[t] = P[0, 0]
+        beta[t] = x[1]
+    return pred, filt, filt_var, gain, beta, loglik
+
+
 def estimate(y: np.ndarray, g: np.ndarray, r: np.ndarray, variant: str, n_use: int,
              start: Optional[Tuple[float, float]] = None) -> Tuple[float, float]:
     """Maximum-likelihood q (and q_beta) on observations before n_use."""
@@ -220,17 +287,114 @@ def estimate(y: np.ndarray, g: np.ndarray, r: np.ndarray, variant: str, n_use: i
     return float(np.exp(best.x[0])), float(np.exp(best.x[1]))
 
 
+@njit(cache=True)
+def _run_mix(y, g, r, q, kappa, pi, n_use):
+    """As _run with a constant pump response, but the signal shock has variance
+    q with probability 1 - pi and kappa * q with probability pi.  After each
+    observation the two branches are merged into one normal with the same mean
+    and variance.  Also returns the probability that the month's shock was a
+    large one."""
+    n = len(y)
+    pred = np.full(n, np.nan)
+    filt = np.full(n, np.nan)
+    filt_var = np.full(n, np.nan)
+    gain = np.full(n, np.nan)
+    beta = np.full(n, np.nan)
+    jump = np.full(n, np.nan)
+    x = np.zeros(3)
+    P = np.zeros((3, 3))
+    first = 0
+    while first < n and np.isnan(y[first]):
+        first += 1
+    if first >= n:
+        return pred, filt, filt_var, gain, beta, 0.0, jump
+    x[0] = y[first]
+    P[0, 0] = r[first] if not np.isnan(r[first]) else 0.05
+    P[1, 1] = 1.0
+    P[2, 2] = 1.0
+    filt[first] = x[0]
+    filt_var[first] = P[0, 0]
+    T = np.eye(3)
+    T[0, 2] = 1.0
+    loglik = 0.0
+    seen = 1
+    qs = np.array([q, kappa * q])
+    ws = np.array([1.0 - pi, pi])
+    for t in range(first + 1, n):
+        T[0, 1] = g[t] if not np.isnan(g[t]) else 0.0
+        x = T @ x
+        P = T @ P @ T.T
+        pred[t] = x[0]
+        if np.isnan(y[t]):
+            P[0, 0] += (1.0 - pi) * q + pi * kappa * q
+        else:
+            rt = r[t] if not np.isnan(r[t]) else 0.05
+            v = y[t] - x[0]
+            xs = np.zeros((2, 3))
+            Ps = np.zeros((2, 3, 3))
+            lik = np.zeros(2)
+            ks = np.zeros(2)
+            for k in range(2):
+                Pk = P.copy()
+                Pk[0, 0] += qs[k]
+                F = Pk[0, 0] + rt
+                K = Pk[:, 0] / F
+                xs[k] = x + K * v
+                Ps[k] = Pk - np.outer(K, Pk[0, :])
+                lik[k] = ws[k] * np.exp(-0.5 * v * v / F) / np.sqrt(2 * np.pi * F)
+                ks[k] = K[0]
+            total = lik[0] + lik[1]
+            if total <= 0.0:
+                w1 = 1.0
+                total = 1e-300
+            else:
+                w1 = lik[1] / total
+            if seen >= BURN and t < n_use:
+                loglik += np.log(total)
+            x = (1.0 - w1) * xs[0] + w1 * xs[1]
+            d0 = xs[0] - x
+            d1 = xs[1] - x
+            P = (1.0 - w1) * (Ps[0] + np.outer(d0, d0)) + w1 * (Ps[1] + np.outer(d1, d1))
+            gain[t] = (1.0 - w1) * ks[0] + w1 * ks[1]
+            jump[t] = w1
+            seen += 1
+        filt[t] = x[0]
+        filt_var[t] = P[0, 0]
+        beta[t] = x[1]
+    return pred, filt, filt_var, gain, beta, loglik, jump
+
+
+def estimate_mix(y: np.ndarray, g: np.ndarray, r: np.ndarray, n_use: int,
+                 start: Optional[Tuple[float, float, float]] = None) -> Tuple[float, float, float]:
+    """Maximum-likelihood q, kappa and pi of the mixture on observations before n_use."""
+    def nll(p):
+        return -_run_mix(y, g, r, np.exp(p[0]), np.exp(p[1]), 1.0 / (1.0 + np.exp(-p[2])), n_use)[5]
+    bounds = [LOG_Q_BOUNDS, (np.log(4.0), np.log(400.0)), (-5.3, -0.85)]   # pi between 0.005 and 0.3
+    starts = ([start] if start is not None else []) + [(-5.0, np.log(20.0), -3.0), (-3.5, np.log(8.0), -2.0)]
+    best = None
+    for s0 in starts:
+        res = minimize(nll, np.array(s0), method="L-BFGS-B", bounds=bounds)
+        if best is None or res.fun < best.fun:
+            best = res
+    return float(np.exp(best.x[0])), float(np.exp(best.x[1])), float(1.0 / (1.0 + np.exp(-best.x[2])))
+
+
 def recursive_filter(y: pd.Series, pump: Optional[pd.Series], variance: pd.Series,
                      variant: str = "pump", first_forecast: str = "2002-01",
-                     refit_every: int = 1) -> pd.DataFrame:
+                     refit_every: int = 1, rho: float = 0.0) -> pd.DataFrame:
     """Real-time filter: for each month from `first_forecast`, parameters are
     estimated on earlier months only.
 
     Columns: forecast (of the published value, made before it is seen),
-    filtered (signal after seeing it), filtered_sd, gain, beta, q, q_beta.
+    filtered (signal after seeing it), filtered_sd, gain, beta, q, q_beta;
+    for "pump_jump" also kappa, pi and the probability of a large shock.
+    `rho` is the month-to-month correlation of the sampling error (zero for
+    independent monthly samples, positive for a panel survey).
     """
     if variant not in VARIANTS:
         raise ValueError(f"unknown variant {variant!r}")
+    if rho and variant not in ("level", "pump"):
+        raise ValueError("persistent sampling error is available for the variants level and pump")
     idx = y.index
     yv = y.to_numpy(float)
     gv = (pump.reindex(idx).to_numpy(float) if pump is not None else np.zeros(len(yv)))
@@ -239,6 +403,28 @@ def recursive_filter(y: pd.Series, pump: Optional[pd.Series], variance: pd.Serie
     out = pd.DataFrame(index=idx, columns=["forecast", "filtered", "filtered_sd", "gain", "beta", "q", "q_beta"],
                        dtype=float)
     t0 = int(np.searchsorted(idx, pd.Period(first_forecast, freq=idx.freq)))
+    if variant == "pump_jump":
+        out["kappa"], out["pi"], out["jump_probability"] = np.nan, np.nan, np.nan
+        mix, last_fit = None, -10 ** 9
+        for t in range(t0, len(yv)):
+            if t - last_fit >= refit_every:
+                warm = None if mix is None else (np.log(mix[0]), np.log(mix[1]), np.log(mix[2] / (1 - mix[2])))
+                mix = estimate_mix(yv, gv, rv, n_use=t, start=warm)
+                last_fit = t
+            pred, filt, fvar, gain, beta, _, jump = _run_mix(yv[: t + 1], gv[: t + 1], rv[: t + 1], *mix, t)
+            out.iloc[t] = (pred[t], filt[t], np.sqrt(fvar[t]), gain[t], beta[t], mix[0], 0.0,
+                           mix[1], mix[2], jump[t])
+        return out
+    if rho:
+        q, last_fit = np.nan, -10 ** 9
+        for t in range(t0, len(yv)):
+            if t - last_fit >= refit_every:
+                res = minimize_scalar(lambda lq: -_run_ar(yv, gv, rv, rho, np.exp(lq), use_pump, t)[5],
+                                      bounds=LOG_Q_BOUNDS, method="bounded", options={"xatol": 1e-3})
+                q, last_fit = float(np.exp(res.x)), t
+            pred, filt, fvar, gain, beta, _ = _run_ar(yv[: t + 1], gv[: t + 1], rv[: t + 1], rho, q, use_pump, t)
+            out.iloc[t] = (pred[t], filt[t], np.sqrt(fvar[t]), gain[t], beta[t], q, 0.0)
+        return out
     q = q_beta = np.nan
     last_fit = -10 ** 9
     for t in range(t0, len(yv)):

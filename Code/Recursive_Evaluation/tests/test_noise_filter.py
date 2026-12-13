@@ -120,3 +120,49 @@ def test_rules_use_no_later_data():
     y2.iloc[cut:] += 3.0
     for rule in (lambda s: nf.pump_rule(s, g, "2002-01"), lambda s: nf.own_past_rule(s, "2002-01")):
         assert np.allclose(rule(y).iloc[: cut + 1].dropna(), rule(y2).iloc[: cut + 1].dropna())
+
+
+def test_mixture_with_one_component_is_the_plain_filter():
+    y, g, r, _ = _simulate(seed=9)
+    a = nf._run(y.to_numpy(), g.to_numpy(), r.to_numpy(), 0.02, 0.0, True, len(y))
+    b = nf._run_mix(y.to_numpy(), g.to_numpy(), r.to_numpy(), 0.02, 1.0, 0.1, len(y))
+    for k in range(5):
+        assert np.allclose(a[k], b[k], equal_nan=True)
+    assert a[5] == pytest.approx(b[5])
+
+
+def test_mixture_follows_a_level_shift_faster():
+    y, g, r, signal = _simulate(n=300, q=0.002, r=0.03, seed=10)
+    y2 = y.copy()
+    y2.iloc[200:] += 2.0
+    plain = nf._run(y2.to_numpy(), g.to_numpy(), r.to_numpy(), 0.002, 0.0, True, len(y))
+    mix = nf._run_mix(y2.to_numpy(), g.to_numpy(), r.to_numpy(), 0.002, 200.0, 0.02, len(y))
+    truth = signal.to_numpy() + np.r_[np.zeros(200), 2.0 * np.ones(100)]
+    assert abs(mix[1][201] - truth[201]) < abs(plain[1][201] - truth[201])
+    assert mix[6][200] > 0.9                    # the shift is recognised as a large shock
+    assert np.nanmedian(mix[6][50:200]) < 0.1   # ordinary months are not
+
+
+def test_persistent_error_filter_with_zero_persistence_is_the_plain_filter():
+    y, g, r, _ = _simulate(seed=11)
+    a = nf._run(y.to_numpy(), g.to_numpy(), r.to_numpy(), 0.02, 0.0, True, len(y))
+    b = nf._run_ar(y.to_numpy(), g.to_numpy(), r.to_numpy(), 0.0, 0.02, True, len(y))
+    for k in (0, 1, 2, 4):
+        assert np.allclose(a[k][5:], b[k][5:], equal_nan=True, atol=1e-8)
+    assert a[5] == pytest.approx(b[5], rel=1e-6)
+
+
+def test_persistent_error_is_better_filtered_when_modelled():
+    rng = np.random.default_rng(12)
+    n, q, r, rho = 3000, 0.01, 0.03, 0.6
+    idx = pd.period_range("1800-01", periods=n, freq="M")
+    signal = 3.0 + np.cumsum(rng.normal(scale=np.sqrt(q), size=n))
+    e = np.zeros(n)
+    for t in range(1, n):
+        e[t] = rho * e[t - 1] + rng.normal(scale=np.sqrt(r * (1 - rho ** 2)))
+    y, g, rr = signal + e, np.zeros(n), np.full(n, r)
+    plain = nf._run(y, g, rr, q, 0.0, False, n)[1]
+    panel = nf._run_ar(y, g, rr, rho, q, False, n)[1]
+    assert ((panel - signal)[100:] ** 2).mean() < ((plain - signal)[100:] ** 2).mean()
+    # and the reported variance of the filtered signal is right
+    assert ((panel - signal)[100:] ** 2).mean() == pytest.approx(nf._run_ar(y, g, rr, rho, q, False, n)[2][100:].mean(), rel=0.15)
