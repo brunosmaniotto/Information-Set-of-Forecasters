@@ -154,7 +154,7 @@ def trailing_variance(se: pd.Series, months: int = 12) -> pd.Series:
 # --------------------------------------------------------------------------
 
 @njit(cache=True)
-def _run(y, g, r, q, q_beta, use_pump, n_use):
+def _run(y, g, r, q, q_beta, use_pump, n_use, drift=True):
     """Kalman filter for the state (signal, beta, c).  Returns the one-step
     forecasts of y, the filtered signal, its variance, the gain, the filtered
     beta and the log-likelihood of observations BURN..n_use-1."""
@@ -174,7 +174,7 @@ def _run(y, g, r, q, q_beta, use_pump, n_use):
     x[0] = y[first]
     P[0, 0] = r[first] if not np.isnan(r[first]) else 0.05
     P[1, 1] = 1.0 if use_pump else 0.0
-    P[2, 2] = 1.0
+    P[2, 2] = 1.0 if drift else 0.0
     filt[first] = x[0]
     filt_var[first] = P[0, 0]
     T = np.eye(3)
@@ -207,7 +207,7 @@ def _run(y, g, r, q, q_beta, use_pump, n_use):
 
 
 @njit(cache=True)
-def _run_ar(y, g, r, rho, q, use_pump, n_use):
+def _run_ar(y, g, r, rho, q, use_pump, n_use, drift=True):
     """As _run with a constant pump response, for a panel survey: the sampling
     error is persistent because most respondents answer again the next month,
     error_t = rho * error_{t-1} + u_t with variance r_t.  The state is
@@ -232,7 +232,7 @@ def _run_ar(y, g, r, rho, q, use_pump, n_use):
     P[0, 3] = -r0
     P[3, 0] = -r0
     P[1, 1] = 1.0 if use_pump else 0.0
-    P[2, 2] = 1.0
+    P[2, 2] = 1.0 if drift else 0.0
     filt[first] = x[0]
     filt_var[first] = P[0, 0]
     T = np.eye(4)
@@ -381,7 +381,7 @@ def estimate_mix(y: np.ndarray, g: np.ndarray, r: np.ndarray, n_use: int,
 
 def recursive_filter(y: pd.Series, pump: Optional[pd.Series], variance: pd.Series,
                      variant: str = "pump", first_forecast: str = "2002-01",
-                     refit_every: int = 1, rho: float = 0.0) -> pd.DataFrame:
+                     refit_every: int = 1, rho: float = 0.0, drift: bool = True) -> pd.DataFrame:
     """Real-time filter: for each month from `first_forecast`, parameters are
     estimated on earlier months only.
 
@@ -389,7 +389,8 @@ def recursive_filter(y: pd.Series, pump: Optional[pd.Series], variance: pd.Serie
     filtered (signal after seeing it), filtered_sd, gain, beta, q, q_beta;
     for "pump_jump" also kappa, pi and the probability of a large shock.
     `rho` is the month-to-month correlation of the sampling error (zero for
-    independent monthly samples, positive for a panel survey).
+    independent monthly samples, positive for a panel survey).  `drift=False`
+    drops the constant c from the signal, which matters in a short sample.
     """
     if variant not in VARIANTS:
         raise ValueError(f"unknown variant {variant!r}")
@@ -415,14 +416,16 @@ def recursive_filter(y: pd.Series, pump: Optional[pd.Series], variance: pd.Serie
             out.iloc[t] = (pred[t], filt[t], np.sqrt(fvar[t]), gain[t], beta[t], mix[0], 0.0,
                            mix[1], mix[2], jump[t])
         return out
-    if rho:
+    if rho or not drift:
+        if variant not in ("level", "pump"):
+            raise ValueError("no drift is available for the variants level and pump")
         q, last_fit = np.nan, -10 ** 9
         for t in range(t0, len(yv)):
             if t - last_fit >= refit_every:
-                res = minimize_scalar(lambda lq: -_run_ar(yv, gv, rv, rho, np.exp(lq), use_pump, t)[5],
+                res = minimize_scalar(lambda lq: -_run_ar(yv, gv, rv, rho, np.exp(lq), use_pump, t, drift)[5],
                                       bounds=LOG_Q_BOUNDS, method="bounded", options={"xatol": 1e-3})
                 q, last_fit = float(np.exp(res.x)), t
-            pred, filt, fvar, gain, beta, _ = _run_ar(yv[: t + 1], gv[: t + 1], rv[: t + 1], rho, q, use_pump, t)
+            pred, filt, fvar, gain, beta, _ = _run_ar(yv[: t + 1], gv[: t + 1], rv[: t + 1], rho, q, use_pump, t, drift)
             out.iloc[t] = (pred[t], filt[t], np.sqrt(fvar[t]), gain[t], beta[t], q, 0.0)
         return out
     q = q_beta = np.nan
@@ -465,3 +468,168 @@ def own_past_rule(y: pd.Series, first_forecast: str = "2002-01") -> pd.Series:
         c = np.linalg.lstsq(A[ok], dy[1:][ok], rcond=None)[0]
         out.iloc[t] = yv[t - 1] + c[0] + c[1] * dy[-1]
     return out
+
+
+# --------------------------------------------------------------------------
+# Signal with a variance that moves over time (no parameter to estimate)
+# --------------------------------------------------------------------------
+
+# Stock and Watson (2007) fix the variance of the quarterly innovation to the
+# log variance at 0.2; a third of it a month.
+GAMMA_MONTHLY = float(np.sqrt(0.2 / 3.0))
+
+
+@njit(cache=True)
+def _ucsv(y, g, r, rho, gamma, use_pump, n_particles, seed, h0_mean, h0_sd):
+    """Filter for a signal whose shock variance follows a random walk in logs:
+
+        signal_t = signal_{t-1} + beta * pump_t + shock_t,  shock_t ~ N(0, exp(h_t))
+        h_t      = h_{t-1} + gamma * z_t
+        y_t      = signal_t + error_t,  error_t = rho * error_{t-1} + u_t, var r_t known
+
+    Given a path of h the model is linear, so each particle carries a path of
+    h and a Kalman filter for (signal, beta, error).  Nothing is estimated:
+    gamma is fixed and r_t is known.  One pass gives real-time output."""
+    np.random.seed(seed)
+    n = len(y)
+    N = n_particles
+    pred = np.full(n, np.nan)
+    filt = np.full(n, np.nan)
+    filt_var = np.full(n, np.nan)
+    gain = np.full(n, np.nan)
+    beta = np.full(n, np.nan)
+    vol = np.full(n, np.nan)
+    first = 0
+    while first < n and np.isnan(y[first]):
+        first += 1
+    if first >= n:
+        return pred, filt, filt_var, gain, beta, vol, 0.0
+    r0 = r[first] if not np.isnan(r[first]) else 0.05
+    h = h0_mean + h0_sd * np.random.randn(N)
+    xs = np.zeros((N, 3))
+    Ps = np.zeros((N, 3, 3))
+    for i in range(N):
+        xs[i, 0] = y[first]
+        Ps[i, 0, 0] = r0
+        Ps[i, 2, 2] = r0
+        Ps[i, 0, 2] = -r0
+        Ps[i, 2, 0] = -r0
+        Ps[i, 1, 1] = 1.0 if use_pump else 0.0
+    filt[first] = y[first]
+    filt_var[first] = r0
+    w = np.zeros(N)
+    ks = np.zeros(N)
+    x_new = np.zeros((N, 3))
+    P_new = np.zeros((N, 3, 3))
+    h_new = np.zeros(N)
+    loglik = 0.0
+    for t in range(first + 1, n):
+        rt = r[t] if not np.isnan(r[t]) else 0.05
+        gt = g[t] if (use_pump and not np.isnan(g[t])) else 0.0
+        observed = not np.isnan(y[t])
+        m = 0.0
+        for i in range(N):
+            h[i] += gamma * np.random.randn()
+            # predict: s += beta * g ; e = rho * e
+            x0 = xs[i, 0] + gt * xs[i, 1]
+            x1 = xs[i, 1]
+            x2 = rho * xs[i, 2]
+            P = Ps[i]
+            p00 = P[0, 0] + 2 * gt * P[0, 1] + gt * gt * P[1, 1] + np.exp(h[i])
+            p01 = P[0, 1] + gt * P[1, 1]
+            p02 = rho * (P[0, 2] + gt * P[1, 2])
+            p11 = P[1, 1]
+            p12 = rho * P[1, 2]
+            p22 = rho * rho * P[2, 2] + rt * (1.0 - rho * rho)
+            mi = x0 + x2
+            m += mi
+            if observed:
+                F = p00 + 2 * p02 + p22
+                v = y[t] - mi
+                c0 = p00 + p02
+                c1 = p01 + p12
+                c2 = p02 + p22
+                k0, k1, k2 = c0 / F, c1 / F, c2 / F
+                w[i] = np.exp(-0.5 * v * v / F) / np.sqrt(2 * np.pi * F)
+                ks[i] = k0
+                xs[i, 0] = x0 + k0 * v
+                xs[i, 1] = x1 + k1 * v
+                xs[i, 2] = x2 + k2 * v
+                P[0, 0] = p00 - k0 * c0
+                P[0, 1] = p01 - k0 * c1
+                P[0, 2] = p02 - k0 * c2
+                P[1, 1] = p11 - k1 * c1
+                P[1, 2] = p12 - k1 * c2
+                P[2, 2] = p22 - k2 * c2
+            else:
+                xs[i, 0], xs[i, 1], xs[i, 2] = x0, x1, x2
+                P[0, 0], P[0, 1], P[0, 2], P[1, 1], P[1, 2], P[2, 2] = p00, p01, p02, p11, p12, p22
+            P[1, 0] = P[0, 1]
+            P[2, 0] = P[0, 2]
+            P[2, 1] = P[1, 2]
+        pred[t] = m / N
+        if observed:
+            total = w.sum()
+            if total <= 0.0:
+                w[:] = 1.0 / N
+            else:
+                loglik += np.log(total / N)
+                w /= total
+            mean = 0.0
+            b = 0.0
+            k = 0.0
+            hv = 0.0
+            for i in range(N):
+                mean += w[i] * xs[i, 0]
+                b += w[i] * xs[i, 1]
+                k += w[i] * ks[i]
+                hv += w[i] * np.exp(h[i])
+            var = 0.0
+            for i in range(N):
+                var += w[i] * (Ps[i, 0, 0] + (xs[i, 0] - mean) ** 2)
+            filt[t], filt_var[t], gain[t], beta[t], vol[t] = mean, var, k, b, hv
+            # systematic resampling
+            u = np.random.rand() / N
+            cum = w[0]
+            j = 0
+            for i in range(N):
+                target = u + i / N
+                while cum < target and j < N - 1:
+                    j += 1
+                    cum += w[j]
+                x_new[i] = xs[j]
+                P_new[i] = Ps[j]
+                h_new[i] = h[j]
+            xs[:] = x_new
+            Ps[:] = P_new
+            h[:] = h_new
+        else:
+            mean = 0.0
+            for i in range(N):
+                mean += xs[i, 0]
+            filt[t] = mean / N
+    return pred, filt, filt_var, gain, beta, vol, loglik
+
+
+def ucsv_filter(y: pd.Series, pump: Optional[pd.Series], variance: pd.Series, rho: float = 0.0,
+                gamma: float = GAMMA_MONTHLY, n_particles: int = 5000, seed: int = 0) -> pd.DataFrame:
+    """Real-time filter with a moving signal variance.  No parameter is
+    estimated, so one pass over the series gives, for every month, the
+    forecast made before the month is seen and the filtered signal after it.
+
+    The starting distribution of the log variance is centred on the variance
+    of the first twelve monthly changes less the sampling variance, with a
+    standard deviation of one, so it is wide and uses only the first year.
+    """
+    idx = y.index
+    yv = y.to_numpy(float)
+    gv = pump.reindex(idx).to_numpy(float) if pump is not None else np.zeros(len(yv))
+    rv = variance.reindex(idx).to_numpy(float)
+    d = np.diff(yv)
+    d = d[~np.isnan(d)][:12]
+    r_start = np.nanmean(rv[:13]) if np.isfinite(np.nanmean(rv[:13])) else 0.05
+    q0 = max(np.mean(d ** 2) - 2 * (1 - rho) * r_start, 0.05 * np.mean(d ** 2), 1e-6)
+    pred, filt, fvar, gain, beta, vol, _ = _ucsv(yv, gv, rv, rho, gamma, pump is not None, n_particles, seed,
+                                                 np.log(q0), 1.0)
+    return pd.DataFrame({"forecast": pred, "filtered": filt, "filtered_sd": np.sqrt(fvar), "gain": gain,
+                         "beta": beta, "signal_variance": vol}, index=idx)

@@ -166,3 +166,36 @@ def test_persistent_error_is_better_filtered_when_modelled():
     assert ((panel - signal)[100:] ** 2).mean() < ((plain - signal)[100:] ** 2).mean()
     # and the reported variance of the filtered signal is right
     assert ((panel - signal)[100:] ** 2).mean() == pytest.approx(nf._run_ar(y, g, rr, rho, q, False, n)[2][100:].mean(), rel=0.15)
+
+
+def test_without_drift_the_forecast_is_the_filtered_level():
+    y, g, r, _ = _simulate(seed=13)
+    f = nf.recursive_filter(y, None, r, "level", first_forecast="2002-01", refit_every=10 ** 6, drift=False)
+    assert np.allclose(f["forecast"].dropna().to_numpy()[1:], f["filtered"].dropna().to_numpy()[:-1])
+
+
+def test_moving_variance_filter_tracks_a_change_in_volatility():
+    rng = np.random.default_rng(14)
+    n = 600
+    idx = pd.period_range("1960-01", periods=n, freq="M")
+    q = np.r_[np.full(300, 0.001), np.full(300, 0.05)]
+    signal = 3.0 + np.cumsum(rng.normal(size=n) * np.sqrt(q))
+    r = 0.02
+    y = pd.Series(signal + rng.normal(scale=np.sqrt(r), size=n), index=idx)
+    f = nf.ucsv_filter(y, None, pd.Series(r, index=idx), n_particles=2000, seed=1)
+    assert f["gain"].iloc[250:300].mean() < 0.4 < 0.6 < f["gain"].iloc[550:].mean()
+    assert f["signal_variance"].iloc[250:300].mean() < 0.01 < 0.02 < f["signal_variance"].iloc[550:].mean()
+    err = (f["filtered"] - signal) ** 2
+    assert err.iloc[100:].mean() < 0.75 * r
+    # reported variance about right
+    assert err.iloc[100:].mean() == pytest.approx((f["filtered_sd"] ** 2).iloc[100:].mean(), rel=0.3)
+
+
+def test_moving_variance_filter_uses_no_later_data():
+    y, g, r, _ = _simulate(n=200, seed=15)
+    a = nf.ucsv_filter(y, g, r, n_particles=500, seed=3)
+    y2 = y.copy()
+    y2.iloc[150:] += 4.0
+    b = nf.ucsv_filter(y2, g, r, n_particles=500, seed=3)
+    assert np.allclose(a["forecast"].iloc[13:151].to_numpy(), b["forecast"].iloc[13:151].to_numpy())
+    assert np.allclose(a["filtered"].iloc[13:150].to_numpy(), b["filtered"].iloc[13:150].to_numpy())
