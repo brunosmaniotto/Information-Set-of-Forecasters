@@ -41,9 +41,12 @@ def fake_sources(monkeypatch):
     monkeypatch.setattr(sd, "_eia", lambda raw_dir, file: prices[file])
     monkeypatch.setattr(sd, "_treasury", lambda raw_dir: yields)
     news = pd.DataFrame({"epu": np.log(_daily(7)), "sent": np.log(_daily(8))})
+    market = pd.DataFrame({k: _daily(20 + i) for i, k in enumerate(
+        ["vix", "stocks", "baa", "be5", "be10", "dollar_old", "dollar_new"])})
+    monkeypatch.setattr(sd, "_fred_daily", lambda raw_dir: market)
     monkeypatch.setattr(sd, "_news", lambda raw_dir: news)
     monkeypatch.setattr(sd, "_rtdsm", lambda raw_dir, file: tables[file])
-    return prices, [yields, news], tables
+    return prices, [yields, news, market], tables
 
 
 def test_mean_between_is_open_at_the_start_and_closed_at_the_end():
@@ -139,3 +142,18 @@ def test_least_squares_recovers_a_known_line():
     x = np.arange(10.0).reshape(-1, 1)
     model = LeastSquares().fit(x, 1.5 + 2.0 * x[:, 0])
     assert model.predict(np.array([[20.0]]))[0] == pytest.approx(41.5)
+
+
+def test_alfred_series_is_read_as_of_the_release_date(tmp_path, monkeypatch):
+    frame = pd.DataFrame({
+        "date": pd.PeriodIndex(["2006-03", "2006-04", "2006-03", "2006-04", "2006-05"], freq="M"),
+        "realtime_start": pd.to_datetime(["2006-05-17", "2006-05-17", "2006-06-14", "2006-06-14", "2006-06-14"]),
+        "realtime_end": pd.to_datetime(["2006-06-13", "2006-06-13", "2200-01-01", "2200-01-01", "2200-01-01"]),
+        "value": [100.0, 101.0, 100.5, 101.5, 102.0]})
+    monkeypatch.setattr(sd, "_alfred", lambda raw_dir, series: frame)
+    before = sd._alfred_asof("raw", "X", pd.Timestamp("2006-06-13"))
+    after = sd._alfred_asof("raw", "X", pd.Timestamp("2006-06-14"))
+    assert list(before) == [100.0, 101.0]
+    assert list(after) == [100.5, 101.5, 102.0]
+    early = sd._alfred_asof("raw", "X", pd.Timestamp("2006-05-01"))    # before the archive
+    assert list(early) == [100.0]

@@ -4,7 +4,9 @@
 
 Targets: the Michigan medians by month (features on day 21 of the survey
 month, and on other days with --cutoffs) and the SPF medians by quarter
-(features on the survey deadline). Each is run by category of information
+(features on the survey deadline). With --targets michigan_1yr_error
+spf_1yr_error the target is the error of the one-year forecast, which is the
+test of efficiency: the benchmarks are then zero and the mean of past errors. Each is run by category of information
 and with everything together, against the no-change forecast and the
 regression on the survey's own past.
 
@@ -27,10 +29,17 @@ from joblib import Parallel, delayed
 
 from . import stats
 from .engine import N_TRIALS, recursive_predict, tune
-from .survey_date import CATEGORIES, build_michigan_monthly, build_spf_deadline
+from .survey_date import (CATEGORIES, build_michigan_error_monthly, build_michigan_monthly,
+                          build_spf_deadline, build_spf_error_deadline)
 
 MICHIGAN = ["michigan_1yr", "michigan_5yr"]
 SPF = ["spf_1yr", "spf_10yr"]
+ERRORS = ["michigan_1yr_error", "spf_1yr_error"]
+MONTHLY = MICHIGAN + ["michigan_1yr_error"]
+# Benchmarks: for a survey reading, its last value and the regression on its
+# own past; for a forecast error, zero (the survey is right) and the mean of
+# the errors known so far (a constant bias).
+BENCHMARKS = {"level": ("no_change", "ar_direct"), "error": ("zero", "hist_mean")}
 SMALL_MODELS = ["ols", "ridge", "elastic_net", "random_forest", "lightgbm"]
 ALL_MODELS = ["ols", "ridge", "lasso", "elastic_net", "random_forest", "xgboost", "lightgbm",
               "gpr_matern25", "rolling_enet", "tvp"]
@@ -44,6 +53,12 @@ def build(target, data_dir, cutoff, feature_set, eval_start=None):
         kwargs["columns"] = ["gas_chg"]
     elif feature_set != "all":
         kwargs["categories"] = [feature_set]
+    if target == "michigan_1yr_error":
+        return build_michigan_error_monthly(Path(data_dir), cutoff_day=cutoff,
+                                            eval_start=eval_start or "2002-01", **kwargs)
+    if target == "spf_1yr_error":
+        return build_spf_error_deadline(Path(data_dir), days_before=cutoff,
+                                        eval_start=eval_start or "2002Q1", **kwargs)
     if target in MICHIGAN:
         return build_michigan_monthly(target, Path(data_dir), cutoff_day=cutoff,
                                       eval_start=eval_start or "2002-01", **kwargs)
@@ -56,13 +71,13 @@ def _task(target, cutoff, feature_set, model, data_dir, out_dir, seed):
     if cache.exists():
         return json.loads(cache.read_text())
     t0 = time.time()
-    monthly = target in MICHIGAN
+    monthly = target in MONTHLY
     step = 3 if monthly else 4
     out = {"target": target, "cutoff": cutoff, "feature_set": feature_set, "model": model}
     try:
         data = build(target, data_dir, cutoff, feature_set)
-        out["n_features"] = data.X.shape[1]
-        if model in ("no_change", "ar_direct", "hist_mean"):
+        out.update(n_features=data.X.shape[1], kind=data.spec.kind, delay=data.spec.delay)
+        if model in ("no_change", "ar_direct", "hist_mean", "zero"):
             p = recursive_predict(data, "own", model, refit_every=1)
             params = {}
         else:
@@ -100,17 +115,19 @@ def summarise(results, out_dir):
             runs.append(median)
         for r in runs:
             y, p = np.array(r["actual"]), np.array(r["forecasts"])
-            idx = pd.PeriodIndex(r["periods"], freq="M" if target in MICHIGAN else "Q")
+            idx = pd.PeriodIndex(r["periods"], freq="M" if target in MONTHLY else "Q")
+            first, second = BENCHMARKS[r["kind"]]
+            h = r["delay"]
             row = {"target": target, "cutoff": cutoff, "feature_set": feature_set,
                    "model": r["model"], "n": len(y), "n_features": r.get("n_features"),
                    "rmse": stats.rmse(y, p)}
-            for name in ("no_change", "ar_direct"):
+            for name in (first, second):
                 b = np.array(bench[(target, cutoff, name)]["forecasts"])
                 row[f"rmse_{name}"] = stats.rmse(y, b)
                 row[f"r2_vs_{name}"] = stats.oos_r2(y, p, b)
-                row[f"dm_p_vs_{name}"] = stats.diebold_mariano(y, p, b, 1)["p_value"]
-                row[f"cw_p_vs_{name}"] = stats.clark_west(y, p, b, 1)["p_value"]
-                if name == "no_change":
+                row[f"dm_p_vs_{name}"] = stats.diebold_mariano(y, p, b, h)["p_value"]
+                row[f"cw_p_vs_{name}"] = stats.clark_west(y, p, b, h)["p_value"]
+                if name == first:
                     for label, (a, z) in PERIODS.items():
                         m = (idx.year >= int(a)) & (idx.year <= int(z))
                         if m.sum() >= 8:
@@ -140,13 +157,14 @@ def main():
 
     tasks = []
     for target in args.targets:
-        cutoffs = args.cutoffs if args.cutoffs is not None else ([21] if target in MICHIGAN else [0])
+        cutoffs = args.cutoffs if args.cutoffs is not None else ([21] if target in MONTHLY else [0])
         for cutoff in cutoffs:
-            for model in ("no_change", "ar_direct", "hist_mean"):
+            own = ("zero", "hist_mean") if target in ERRORS else ("no_change", "ar_direct", "hist_mean")
+            for model in own:
                 tasks.append((target, cutoff, "own", model))
             for feature_set in args.feature_sets:
                 if feature_set == "pump":
-                    if target in MICHIGAN and cutoff == 0:
+                    if target in MONTHLY and cutoff == 0:
                         continue            # no price of the survey month before it starts
                     models = ["ols"]
                 elif feature_set == "all":
@@ -163,9 +181,9 @@ def main():
     for r in failed:
         print("FAILED", r["target"], r["cutoff"], r["feature_set"], r["model"], r["error"])
     table = summarise(results, args.out_dir)
+    shown = [c for c in table.columns if c.startswith(("r2_vs_", "dm_p_vs_"))]
     print(table[table.model.isin(["ols", "median_of_models"])][
-        ["target", "cutoff", "feature_set", "model", "rmse", "r2_vs_no_change", "dm_p_vs_no_change",
-         "r2_vs_ar_direct"]].round(3).to_string(index=False))
+        ["target", "cutoff", "feature_set", "model", "rmse"] + shown].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
