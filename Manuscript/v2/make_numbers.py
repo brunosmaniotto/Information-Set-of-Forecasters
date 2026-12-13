@@ -3,6 +3,7 @@
     PYTHONPATH=. python Manuscript/v2/make_numbers.py
 
 Run after run_noise_filter, run_noise_filter_groups, run_preliminary --exact,
+run_slopes_disagreement,
 run_survey_date (to 2026, into Output/SurveyDate_2026; the error targets, into
 Output/SurveyDate_errors_v3; and `--targets michigan_1yr michigan_5yr --cutoffs -1
 --out-dir Output/SurveyDate_release`, the day before each preliminary release). The text writes \\N{key};
@@ -153,6 +154,57 @@ for t, k in (("michigan_1yr_error", "m"), ("spf_1yr_error", "s"), ("michigan_1yr
     N[f"eff.{k}"] = signed(a.r2_vs_zero); N[f"effbest.{k}"] = signed(g.r2_vs_zero.max()); N[f"effbestp.{k}"] = pval(g.loc[g.r2_vs_zero.idxmax(), "dm_p_vs_zero"])
     N[f"effpos.{k}"] = f"{int((g.r2_vs_zero > 0).sum())}"; N[f"effn.{k}"] = f"{len(g)}"; N[f"effminp.{k}"] = f"{g.dm_p_vs_zero.min():.2f}"
 
+# ---- horizons and people: slopes, disagreement, the gap between the surveys ---------------------
+hp = pd.read_csv(OUT / "SlopesDisagreement" / "scores.csv")
+INFO = {"own past": "own", "pump": "pump", "energy": "energy", "consumer_prices": "cp", "all": "all", "other_survey": "other"}
+HPER = {"2002-2024": "0224", "2002-2019": "0219", "2020-2024": "2024"}
+for r in hp.itertuples():
+    if r.period in HPER:
+        N[f"hp.{r.target}.{INFO[r.information]}.{HPER[r.period]}"] = signed(r.gain)
+        N[f"hpp.{r.target}.{INFO[r.information]}.{HPER[r.period]}"] = pval(r.p)
+        N[f"hpe.{r.target}.{INFO[r.information]}.{HPER[r.period]}"] = "$<$ 0.001" if r.p < 0.001 else f"$=$ {r.p:.3f}"
+        N[f"hpn.{r.target}"] = str(r.n) if r.period == "2002-2024" else N.get(f"hpn.{r.target}", "")
+near = hp[hp.target.isin(["spf_slope_nowcast_1q", "spf_slope_nowcast_1yr", "spf_slope_nowcast_10yr"]) & (hp.information == "energy") & (hp.period == "2002-2024")].gain
+N["hp.nowcastslopes.lo"], N["hp.nowcastslopes.hi"] = signed(near.min()), signed(near.max())
+dn = pd.read_csv(OUT / "SlopesDisagreement" / "disagreement_noise.csv").set_index("series")
+for name, r in dn.iterrows():
+    k = name.replace("michigan_", "")
+    N[f"dn.share.{k}"] = f"{100 * r.noise_share_of_change:.0f}"; N[f"dn.mean.{k}"] = f"{r['mean']:.1f}"
+    for f in ("own_past", "filter_fixed", "filter_moving", "filter_moving_pump"):
+        N[f"dn.{f}.{k}"] = signed(r[f"gain_{f}"]); N[f"dnp.{f}.{k}"] = pval(r[f"p_{f}"])
+
+
+def cell(target, info, per="0224", p=True):
+    key = f"{target}.{info}.{per}"
+    if "hp." + key not in N:
+        return "--"
+    return N["hp." + key] + (f" ({N['hpp.' + key]})" if p else "")
+
+
+SLOPES = [("Michigan: one year minus long run", "michigan_slope_1yr_5yr"), ("SPF: current quarter", "spf_nowcast"),
+          ("SPF: current quarter minus next quarter", "spf_slope_nowcast_1q"), ("SPF: current quarter minus one year", "spf_slope_nowcast_1yr"),
+          ("SPF: current quarter minus ten years", "spf_slope_nowcast_10yr"), ("SPF: next quarter minus ten years", "spf_slope_1q_10yr"),
+          ("SPF: four quarters ahead minus ten years", "spf_slope_4q_10yr"), ("SPF: one year minus ten years", "spf_slope_1yr_10yr")]
+out = ["\\begin{tabular}{lccccc}", "\\toprule", " & \\multicolumn{3}{c}{2002--2024} & 2002--2019 & 2020--2024 \\\\",
+       "\\cmidrule(lr){2-4}\\cmidrule(lr){5-5}\\cmidrule(lr){6-6}", " & Own past & Energy prices & All variables & Energy prices & Energy prices \\\\", "\\midrule"]
+for label, t in SLOPES:
+    out.append(label + " & " + " & ".join([cell(t, "own", p=False), cell(t, "energy"), cell(t, "all"), cell(t, "energy", "0219", False), cell(t, "energy", "2024", False)]) + " \\\\")
+out += ["\\bottomrule", "\\end{tabular}"]
+(HERE / "tables" / "slopes.tex").write_text("\n".join(out) + "\n")
+
+out = ["\\begin{tabular}{lcccc}", "\\toprule", " & Sampling error (\\%) & Own past & All variables & Filter \\\\", "\\midrule",
+       "\\multicolumn{5}{l}{\\emph{Households (Michigan), monthly}} \\\\"]
+for label, st, h in (("Interquartile range, one year", "iqr", "1yr"), ("Interquartile range, long run", "iqr", "5yr"),
+                     ("Standard deviation, one year", "sd", "1yr"), ("Standard deviation, long run", "sd", "5yr")):
+    t = f"michigan_{st}_{h}"
+    out.append("\\quad " + label + " & " + " & ".join([N[f"dn.share.{st}_{h}"], cell(t, "own", p=False), cell(t, "all"),
+                                                      N[f"dn.filter_moving.{st}_{h}"] + f" ({N[f'dnp.filter_moving.{st}_{h}']})"]) + " \\\\")
+out.append("\\multicolumn{5}{l}{\\emph{Professionals (SPF), quarterly}} \\\\")
+for label, t in (("Interquartile range, one year", "spf_iqr_1yr"), ("Interquartile range, ten years", "spf_iqr_10yr")):
+    out.append("\\quad " + label + " & -- & " + cell(t, "own", p=False) + " & " + cell(t, "all") + " & -- \\\\")
+out += ["\\bottomrule", "\\end{tabular}"]
+(HERE / "tables" / "disagreement.tex").write_text("\n".join(out) + "\n")
+
 # ---- tables of the filter and of the preliminary release ------------------------------------------
 rows = [("Before the release, target: the preliminary reading", "bp", "bpp"), ("Before the release, target: the final reading", "bf", None),
         ("After the release, gain over the preliminary", "ag", "ap")]
@@ -191,4 +243,4 @@ out += ["\\bottomrule", "\\end{tabular}"]
 body = ["\\makeatletter", "\\newcommand{\\N}[1]{\\@ifundefined{N@#1}{\\PackageError{paper}{Unknown number #1}{Run make_numbers.py}}{\\csname N@#1\\endcsname}}"]
 body += [f"\\@namedef{{N@{k}}}{{{v}}}" for k, v in sorted(N.items())] + ["\\makeatother"]
 (HERE / "numbers.tex").write_text("\n".join(body) + "\n")
-print(len(N), "numbers;", "tables: information, release, revision")
+print(len(N), "numbers;", "tables: information, release, revision, slopes, disagreement")

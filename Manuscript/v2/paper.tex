@@ -47,6 +47,8 @@ The third result uses a source that we have not seen used: the survey's public a
 
 \gap{Related work is not written. To place after a library search, none of it read in full yet: nowcasts and high-frequency studies of household expectations and gasoline prices (Binder 2018; Kilian and Zhou 2022; Binder, Campbell and Ryngaert 2024); the survey-statistics literature on filtering repeated surveys (Scott and Smith 1974; Pfeffermann 1991; Tiller 1992; Harvey and Chung 2000), cited from memory; the survey's own note on preliminary and final values of the sentiment index (Curtin 2019), which does not cover inflation expectations. Two web searches found no earlier filter of an inflation-expectation median and no study of its preliminary-to-final revision. That is not yet a claim of novelty.}
 
+The same design, applied to the difference between horizons and to the spread of answers, gives two further results (Section \ref{sec:horizons}). Energy prices forecast the short end of both term structures: the gap between the one-year and the long-run household medians, and the professionals' forecast for the current quarter, with a gain of \N{hp.spf_nowcast.energy.0224}. The monthly movement of household disagreement is mostly sampling error.
+
 The paper is about forecasting the surveys, not about whether the surveys forecast inflation well. On that second question we have a negative result that we report in Section \ref{sec:negative}: with the same information and models, nothing predicts the forecast errors of either survey out of sample, in line with the long record of surveys being hard to beat \citep{AngBekaertWei2007}. Our evidence that households attend to a narrow set of salient prices agrees with \citet{DAcuntoetal2021}, and the contrast with professionals with \citet{Carroll2003}.
 
 \section{Data and the release calendar} \label{sec:data}
@@ -158,6 +160,48 @@ For the one-year median the evidence is weaker: the slope is \N{sl.1.mv.0224} ag
 \end{figure}
 
 \gap{In 2025 and 2026 revisions were about twice as large and the gain is \N{ag.5.mv.2526} (long run) and \N{ag.1.mv.2526} (one year): after the burst of 2025 the moving-variance filter trusts each new reading almost fully. With web interviews the preliminary is a smaller share of the sample; setting the share to 0.42 from July 2024 gives \N{ag.5.mv.0226.web} over 2002 to 2026 against \N{ag.5.mv.0226}. The readings are taken from prose, and published values are rounded to one decimal. The survey's licence does not allow the extracted series to be redistributed; the replication package will ship the script that reads the reports.}
+
+\section{Across horizons and across people} \label{sec:horizons}
+
+The same design applies to the difference between two horizons and to the spread of answers within a survey. Each object is forecast against its own last value with the information of the survey date.
+
+\textbf{The term structure.} Table \ref{tab:slopes} gives the results. For households, the one-year median minus the long-run median has a past that does not help (\N{hp.michigan_slope_1yr_5yr.own.0224}), and energy prices forecast it with a gain of \N{hp.michigan_slope_1yr_5yr.energy.0224} ($p$ \N{hpe.michigan_slope_1yr_5yr.energy.0224}), \N{hp.michigan_slope_1yr_5yr.energy.0219} in 2002 to 2019 and \N{hp.michigan_slope_1yr_5yr.energy.2024} in 2020 to 2024. The reason is the one of Section \ref{sec:information}: the one-year answer moves with the pump price and the long-run answer does not.
+
+Professionals report a forecast for the current quarter, for each of the next four quarters and for the next ten years. The current-quarter forecast is the most forecastable object in this paper. Energy prices known at the deadline give \N{hp.spf_nowcast.energy.0224} ($p$ \N{hpe.spf_nowcast.energy.0224}), against \N{hp.spf_nowcast.own.0224} for its own past. Every slope that contains the current quarter inherits that gain (\N{hp.nowcastslopes.lo} to \N{hp.nowcastslopes.hi}). Slopes between later horizons do not: \N{hp.spf_slope_1q_10yr.energy.0224} for the next quarter minus ten years ($p$ \N{hpe.spf_slope_1q_10yr.energy.0224}) and \N{hp.spf_slope_1yr_10yr.energy.0224} for one year minus ten years ($p$ \N{hpe.spf_slope_1yr_10yr.energy.0224}). The short end of the professionals' term structure is a reading of energy prices. Beyond the current quarter, public data forecast little of its shape.
+
+\begin{table}[!htbp]
+\centering
+\caption{The term structure: gain over the no-change forecast}
+\label{tab:slopes}
+\begin{threeparttable}
+\small\setlength{\tabcolsep}{4pt}
+\input{tables/slopes}
+\begin{tablenotes}\footnotesize
+\item Proportional fall in mean squared error relative to the no-change forecast of each slope, with one-sided Diebold--Mariano $p$-values in parentheses. Michigan: monthly medians, information of the day before the preliminary release. SPF: quarterly medians of the individual forecasts of CPI inflation, information of the survey deadline. Own past: a regression on the last value and the last change. Other columns: median forecast of five models given the own past and the variables named.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\textbf{Disagreement.} The interquartile range of household answers averages \N{dn.mean.iqr_1yr} points at one year and \N{dn.mean.iqr_5yr} at the long horizon. Its monthly readings are mostly sampling error (Table \ref{tab:disagreement}): \N{dn.share.iqr_1yr}\% of the variance of the monthly change at one year and \N{dn.share.iqr_5yr}\% at the long horizon, computed as in Section \ref{sec:noise}. No category of variables adds to the measure's own past. With all variables the gain is \N{hp.michigan_iqr_1yr.all.0224} at one year, against \N{hp.michigan_iqr_1yr.own.0224} for the own past, and \N{hp.michigan_iqr_5yr.all.0224} against \N{hp.michigan_iqr_5yr.own.0224} at the long horizon. The filter of Section \ref{sec:filter}, without the pump price, gives \N{dn.filter_moving.iqr_1yr} and \N{dn.filter_moving.iqr_5yr}. What can be forecast in household disagreement from one month to the next is the reversal of its sampling error. The level of disagreement is persistent, and a forecast scored against the sample mean would look accurate for that reason alone.
+
+For professionals, the interquartile range of the one-year forecasts gains \N{hp.spf_iqr_1yr.all.0224} with all variables ($p$ \N{hpe.spf_iqr_1yr.all.0224}), against \N{hp.spf_iqr_1yr.own.0224} for its own past, and most of this comes after 2020 (\N{hp.spf_iqr_1yr.all.2024}, against \N{hp.spf_iqr_1yr.all.0219} before). At ten years the own past gives \N{hp.spf_iqr_10yr.own.0224} and the variables lower it.
+
+\begin{table}[!htbp]
+\centering
+\caption{Disagreement: sampling error and gain over the no-change forecast, 2002--2024}
+\label{tab:disagreement}
+\begin{threeparttable}
+\small
+\input{tables/disagreement}
+\begin{tablenotes}\footnotesize
+\item Sampling error: share of the variance of the monthly change of the measure, from a bootstrap of the individual answers. Gains are proportional falls in mean squared error relative to the no-change forecast, one-sided Diebold--Mariano $p$-values in parentheses. Filter: moving-variance filter of Section \ref{sec:filter} without the pump price. The standard deviation uses answers between $-5$ and 25.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\textbf{Between the surveys.} The household one-year median minus the professional one, dated to the SPF deadline, is forecastable from the latest household reading (\N{hp.michigan_minus_spf_1yr.other.0224}, $p$ \N{hpe.michigan_minus_spf_1yr.other.0224}) and from energy prices (\N{hp.michigan_minus_spf_1yr.energy.0224}, and \N{hp.michigan_minus_spf_1yr.energy.0219} before 2020). The gap opens when energy prices rise, because the household answer responds to them and the professional one-year forecast responds much less.
+
+\gap{One exploratory pass with five models per information set, against ten in Section \ref{sec:information}. The SPF dispersion is not corrected for changes in who answers. With all variables the forecast of the gap between surveys fails badly (\N{hp.michigan_minus_spf_1yr.all.0224}), which needs a look. The household dispersion ends in 2024, with the individual answers.}
 
 \section{What does not work} \label{sec:negative}
 
