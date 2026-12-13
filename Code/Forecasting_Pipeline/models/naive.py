@@ -41,19 +41,30 @@ class RandomWalk(BaseForecaster):
         self.is_fitted = True
         return self
 
-    def predict(self, X: np.ndarray) -> np.ndarray:
-        """Predict last observed value for all samples.
+    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None) -> np.ndarray:
+        """Predict.
 
         Args:
-            X: Feature matrix.
+            X: Feature matrix (used only for shape).
+            y_eval: Realized target over the prediction rows. When supplied the
+                forecast is the true one-step-ahead no-change forecast,
+                y_hat[t] = y[t-1], with the last training value used for the
+                first row. Without it the last training value is repeated,
+                which is only a no-change forecast for the first row.
 
         Returns:
-            Array of predictions (all same value).
+            Array of predictions.
         """
         if not self.is_fitted:
             raise RuntimeError("Model must be fitted before predicting")
+
         n_samples = X.shape[0]
-        return np.full(n_samples, self._last_value)
+        if y_eval is None:
+            return np.full(n_samples, self._last_value)
+        y_eval = np.asarray(y_eval, dtype=float)
+        if len(y_eval) != n_samples:
+            raise ValueError("y_eval must have one value per row of X")
+        return np.concatenate([[self._last_value], y_eval[:-1]])
 
 
 @register_model("historical_mean")
@@ -146,11 +157,15 @@ class AR1(BaseForecaster):
         self.is_fitted = True
         return self
 
-    def predict(self, X: np.ndarray) -> np.ndarray:
-        """Predict using AR(1) recursively.
+    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None) -> np.ndarray:
+        """Predict.
 
         Args:
-            X: Feature matrix.
+            X: Feature matrix (used only for shape).
+            y_eval: Realized target over the prediction rows. When supplied each
+                forecast uses the previous realized value (one step ahead).
+                Without it the forecast is iterated forward from the last
+                training value, so row k is a k-step-ahead forecast.
 
         Returns:
             Array of predictions.
@@ -159,13 +174,18 @@ class AR1(BaseForecaster):
             raise RuntimeError("Model must be fitted before predicting")
 
         n_samples = X.shape[0]
-        preds = np.zeros(n_samples)
+        if y_eval is not None:
+            y_eval = np.asarray(y_eval, dtype=float)
+            if len(y_eval) != n_samples:
+                raise ValueError("y_eval must have one value per row of X")
+            y_prev = np.concatenate([[self._last_y], y_eval[:-1]])
+            return self._c + self._phi * y_prev
 
+        preds = np.zeros(n_samples)
         y_prev = self._last_y
         for i in range(n_samples):
             preds[i] = self._c + self._phi * y_prev
             y_prev = preds[i]  # Use prediction for next step
-
         return preds
 
     def get_params(self):

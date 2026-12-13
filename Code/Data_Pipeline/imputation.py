@@ -11,6 +11,15 @@ Backcasting Approach (for paper appendix):
 - HY Spread from BAA-Treasury spread: R² = 0.86 (HY starts 1996, BAA starts 1919)
 
 Output: Input/Data/processed/features_imputed.csv
+
+NOT REAL TIME. Backcasting regressions, interpolation, backward fill and the
+column mean are all computed on the full sample, so features_imputed.csv
+contains information from after each row's date. Series that start late are
+filled with their later mean for most of the sample (the S&P 500 columns are
+filled for about 140 of 177 quarters). The recursive evaluation
+(Code/Recursive_Evaluation) does not use this file: it reads features.csv,
+carries values forward, and fills what is left from the training rows at each
+estimation date.
 """
 
 from pathlib import Path

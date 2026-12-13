@@ -15,6 +15,33 @@ from sklearn.preprocessing import StandardScaler
 from .base import BaseForecaster, register_model
 
 
+def _steps_ahead_predictions(fit_result, n_train: int, y_new: np.ndarray,
+                             steps: int, exog_new: Optional[np.ndarray] = None) -> np.ndarray:
+    """Forecasts made `steps` quarters ahead with parameters held fixed.
+
+    The forecast for row i of the new block uses realized values only through
+    row i - steps (rows before the block come from the training sample). With
+    steps=1 this is ordinary one-step-ahead filtering. The realized values of
+    the block are appended so the filter can be run, but each forecast is a
+    dynamic prediction started `steps` quarters earlier, so later values never
+    enter it.
+    """
+    y_new = np.asarray(y_new, dtype=float)
+    kwargs = {"refit": False}
+    if exog_new is not None:
+        kwargs["exog"] = exog_new
+    extended = fit_result.append(y_new, **kwargs)
+    out = np.empty(len(y_new))
+    for i in range(len(y_new)):
+        t = n_train + i
+        start = t - steps + 1
+        if start < 1:
+            raise ValueError("not enough history for a forecast this far ahead")
+        pred = extended.predict(start=start, end=t, dynamic=0)
+        out[i] = np.asarray(pred)[-1]
+    return out
+
+
 @register_model("ucm")
 class UCM(BaseForecaster):
     """Unobserved Components Model.
@@ -196,7 +223,8 @@ class UCM(BaseForecaster):
         self.is_fitted = True
         return self
 
-    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None) -> np.ndarray:
+    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None,
+                steps: int = 1) -> np.ndarray:
         """Generate predictions.
 
         Args:
@@ -218,6 +246,9 @@ class UCM(BaseForecaster):
             return self._predict_forecast(exog_scaled)
         else:
             # Proper: one-step-ahead with filtering
+            if steps > 1:
+                return _steps_ahead_predictions(
+                    self.model_fit, len(self.y_train_), y_eval, steps, exog_scaled)
             return self._predict_one_step_ahead(exog_scaled, y_eval)
 
     def _predict_forecast(self, exog_scaled: np.ndarray) -> np.ndarray:
@@ -406,7 +437,8 @@ class LocalLinearTrend(BaseForecaster):
         self.is_fitted = True
         return self
 
-    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None) -> np.ndarray:
+    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None,
+                steps: int = 1) -> np.ndarray:
         """Generate predictions.
 
         Args:
@@ -428,6 +460,9 @@ class LocalLinearTrend(BaseForecaster):
             return self._predict_forecast(exog_scaled)
         else:
             # Proper: one-step-ahead with filtering
+            if steps > 1:
+                return _steps_ahead_predictions(
+                    self.model_fit, len(self.y_train_), y_eval, steps, exog_scaled)
             return self._predict_one_step_ahead(exog_scaled, y_eval)
 
     def _predict_forecast(self, exog_scaled: np.ndarray) -> np.ndarray:
@@ -592,7 +627,8 @@ class BSTS(BaseForecaster):
         self.is_fitted = True
         return self
 
-    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None) -> np.ndarray:
+    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None,
+                steps: int = 1) -> np.ndarray:
         """Generate predictions.
 
         Args:
@@ -616,7 +652,11 @@ class BSTS(BaseForecaster):
             trend_forecast = self._predict_trend_forecast(len(X))
         else:
             # Proper: one-step-ahead trend with filtering
-            trend_forecast = self._predict_trend_one_step_ahead(y_eval, reg_forecast)
+            if steps > 1:
+                trend_forecast = _steps_ahead_predictions(
+                    self.trend_fit, len(self.y_train_), y_eval - reg_forecast, steps)
+            else:
+                trend_forecast = self._predict_trend_one_step_ahead(y_eval, reg_forecast)
 
         return trend_forecast + reg_forecast
 
@@ -767,6 +807,8 @@ class MarkovSwitching(BaseForecaster):
 
         exog = X[:, self.exog_indices]
         exog_scaled = self.scaler.fit_transform(exog)
+        self._y_train = np.asarray(y, dtype=float)
+        self._exog_train = exog_scaled
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -835,45 +877,89 @@ class MarkovSwitching(BaseForecaster):
         self._current_regime = regimes[-1]
         self._regime_history = regimes
 
-    def predict(self, X: np.ndarray) -> np.ndarray:
+    def _regime_parameters(self):
+        """Regime intercepts and slopes read by name from the fitted model.
+
+        statsmodels orders MarkovRegression parameters as transition
+        probabilities, then regime constants, then slopes, then variances, so
+        positions cannot be used. Returns (const[r], beta[r, j]).
+        """
+        names = list(self.model_fit.model.param_names)
+        values = np.asarray(self.model_fit.params, dtype=float)
+        lookup = dict(zip(names, values))
+        k = self.n_regimes
+        n_exog = len(self.exog_indices)
+        const = np.array([
+            lookup[f"const[{r}]"] if f"const[{r}]" in lookup else lookup["const"]
+            for r in range(k)
+        ])
+        beta = np.zeros((k, n_exog))
+        for j in range(n_exog):
+            for r in range(k):
+                key = f"x{j + 1}[{r}]"
+                beta[r, j] = lookup[key] if key in lookup else lookup[f"x{j + 1}"]
+        return const, beta
+
+    def _transition_matrix(self) -> np.ndarray:
+        """P[i, j] = Pr(regime i at t | regime j at t-1)."""
+        return np.asarray(self.model_fit.regime_transition)[:, :, 0]
+
+    def predict(self, X: np.ndarray, y_eval: Optional[np.ndarray] = None,
+                steps: int = 1) -> np.ndarray:
         """Generate predictions.
 
-        For main model: uses regime with highest smoothed probability.
-        For fallback: uses regime determined at end of training.
-
-        Predictions are clipped to [-10, 25] to prevent numerical instability
-        from producing unrealistic inflation forecasts.
+        The forecast is the probability-weighted average of the regime
+        regressions. Without y_eval the regime probabilities are projected
+        forward from the end of the training sample with the transition
+        matrix (row k is a k-step-ahead forecast). With y_eval the Hamilton
+        filter is run over the new rows with parameters held fixed, and the
+        forecast for each row uses realized values only through `steps`
+        quarters earlier.
 
         Args:
-            X: Feature matrix.
+            X: Feature matrix for consecutive quarters after the training sample.
+            y_eval: Realized target over those quarters (optional).
+            steps: Forecast horizon in quarters when y_eval is given.
 
         Returns:
-            Predictions (clipped to reasonable inflation range).
+            Predictions (clipped to a reasonable range if clip_predictions).
         """
         if not self.is_fitted:
             raise RuntimeError("Model must be fitted before predicting")
 
         exog = X[:, self.exog_indices]
         exog_scaled = self.scaler.transform(exog)
+        n_periods = len(X)
 
         if self.model_fit is not None:
-            # Use statsmodels MarkovRegression forecast
-            n_periods = len(X)
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                # Get regime-specific predictions using current regime coefficients
-                params = self.model_fit.params
-                predictions = np.zeros(n_periods)
-
-                # Intercept + exog coefficients (simplified: use regime 0 coefficients)
-                # Full implementation would weight by regime probabilities
-                n_exog = len(self.exog_indices)
-                intercept = params[0]
-                coefs = params[1:1+n_exog]
-
+            const, beta = self._regime_parameters()
+            P = self._transition_matrix()
+            regime_means = const[None, :] + exog_scaled @ beta.T  # (n, k)
+            filtered_train = np.asarray(self.model_fit.filtered_marginal_probabilities)
+            probs = np.zeros((n_periods, self.n_regimes))
+            if y_eval is None:
+                p = filtered_train[-1]
                 for i in range(n_periods):
-                    predictions[i] = intercept + exog_scaled[i] @ coefs
-
+                    p = P @ p
+                    probs[i] = p
+            else:
+                from statsmodels.tsa.regime_switching.markov_regression import MarkovRegression
+                y_all = np.concatenate([self._y_train, np.asarray(y_eval, dtype=float)])
+                exog_all = np.vstack([self._exog_train, exog_scaled])
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    extended = MarkovRegression(
+                        y_all,
+                        k_regimes=self.n_regimes,
+                        exog=exog_all,
+                        switching_variance=self.switching_variance,
+                    ).filter(np.asarray(self.model_fit.params))
+                filtered = np.asarray(extended.filtered_marginal_probabilities)
+                Pk = np.linalg.matrix_power(P, steps)
+                n_train = len(self._y_train)
+                for i in range(n_periods):
+                    probs[i] = Pk @ filtered[n_train + i - steps]
+            predictions = np.sum(probs * regime_means, axis=1)
         else:
             # Use fallback Ridge model for current regime
             predictions = self._regime_models[self._current_regime].predict(exog_scaled)
@@ -891,9 +977,8 @@ class MarkovSwitching(BaseForecaster):
 
         try:
             if self.model_fit is not None:
-                params = self.model_fit.params
-                n_exog = len(self.exog_indices)
-                importance = np.abs(params[1:1+n_exog])
+                _, beta = self._regime_parameters()
+                importance = np.abs(beta).mean(axis=0)
             else:
                 # Use current regime's coefficients
                 importance = np.abs(self._regime_models[self._current_regime].coef_)

@@ -668,14 +668,14 @@ def generate_rolling_predictions(
                     model.fit(X_train, y_train, feature_names=feature_names)
                     fitted = model
 
-                # For state-space models, pass y_eval for one-step-ahead filtering
-                # y_eval contains values between train_end and t for state updating
-                try:
-                    y_eval_chunk = y[train_end:t+1]  # Values from train_end to t
-                    pred = fitted.predict(X_test, y_eval=y_eval_chunk)[-1]
-                except TypeError:
-                    # Model doesn't accept y_eval
-                    pred = fitted.predict(X_test)[0]
+                # Forecast row t from a model that has seen targets only up to
+                # train_end. y[i] is inflation at i + horizon, so y[train_end:t+1]
+                # is not known in quarter t and must not be passed to the model.
+                # Predicting the whole gap and keeping the last row gives the
+                # state-space, rolling and autoregressive models the correct
+                # (horizon + 1)-step-ahead forecast.
+                X_gap = X[train_end : t + 1]
+                pred = fitted.predict(X_gap)[-1]
 
             predictions[t] = pred
 
@@ -1866,15 +1866,11 @@ def extend_oracle_delta_forecasts(
                         X_t = X_full[date_mask][-1:, :]  # Last available features
 
                         # Handle different model types
-                        try:
-                            # Try y_eval for state-space models
-                            y_history = inflation[inflation.index <= date].values
-                            pred = saved_model.predict(X_t, y_eval=y_history)
-                            delta_forecast = pred[-1] if hasattr(pred, '__len__') else pred
-                        except TypeError:
-                            # Standard sklearn-style predict
-                            pred = saved_model.predict(X_t)
-                            delta_forecast = pred[0] if hasattr(pred, '__len__') else pred
+                        # The saved model was trained on inflation `horizon`
+                        # quarters ahead. Current inflation is a different
+                        # series and must not be passed as its realized target.
+                        pred = saved_model.predict(X_t)
+                        delta_forecast = pred[0] if hasattr(pred, '__len__') else pred
 
                         extension_model = f"{best_model_name}_extended"
                 except Exception as e:

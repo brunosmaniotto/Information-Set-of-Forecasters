@@ -208,59 +208,49 @@ def compute_expected_change_gaps(
 
 def compute_expected_change_errors(
     survey_ec: pd.DataFrame,
-    realized_changes: Dict[int, pd.Series],
+    realized_changes: Dict[int, pd.Series] = None,
 ) -> pd.DataFrame:
     """Compute expected change errors.
 
     Error = E_t[Δπ_{t+h}]^survey - Δπ_{t+h}^realized
+          = (E_t[π_{t+h}] - π_t) - (π_{t+h} - π_t)
+          = E_t[π_{t+h}] - π_{t+h}
+
+    Current inflation π_t cancels, so the expected-change error is the survey
+    forecast error by identity. An earlier version computed the realized
+    change from a differently dated inflation series (the feature file's
+    column is lagged one quarter, and at long horizons it compared a point
+    year-over-year rate with an average annual rate), which broke the
+    identity. The error is now taken from survey_errors.csv, where realized
+    inflation is defined once for each survey horizon.
 
     Parameters
     ----------
     survey_ec : pd.DataFrame
-        Survey expected changes
-    realized_changes : dict
-        Mapping horizon -> realized change series
+        Survey expected changes (used for the quarter index).
+    realized_changes : dict, optional
+        Unused. Kept so existing callers do not break.
 
     Returns
     -------
     pd.DataFrame
         Error targets
     """
+    errors_path = DATA_PROCESSED / "survey_errors.csv"
+    survey_errors = pd.read_csv(errors_path, parse_dates=["date"])
+    survey_errors["quarter"] = pd.PeriodIndex(survey_errors["date"], freq="Q").astype(str)
+    survey_errors = survey_errors.set_index("quarter")
+
+    quarters = pd.PeriodIndex(pd.to_datetime(survey_ec["quarter"].astype(str)), freq="Q").astype(str)
     errors = {"quarter": survey_ec["quarter"].copy()}
-
-    for survey, horizon in HORIZONS.items():
-        ec_col = f"{survey}_expected_change"
-
-        if ec_col not in survey_ec.columns:
-            logger.warning(f"Missing survey expected change: {ec_col}")
+    for survey in HORIZONS:
+        source = f"{survey}_error"
+        if source not in survey_errors.columns:
+            logger.warning(f"Missing survey error: {source}")
             continue
-
-        if horizon not in realized_changes:
-            logger.warning(f"No realized changes for horizon {horizon}Q")
-            continue
-
-        # Get realized change series for this horizon
-        realized = realized_changes[horizon]
-
-        # Normalize dates
-        realized.index = pd.to_datetime(realized.index) + pd.offsets.QuarterEnd(0)
-        survey_dates = pd.to_datetime(survey_ec["quarter"]) + pd.offsets.QuarterEnd(0)
-
-        # Compute error
-        error_values = []
-        for i, date in enumerate(survey_dates):
-            survey_val = survey_ec[ec_col].iloc[i]
-
-            if date in realized.index:
-                realized_val = realized.loc[date]
-                error = survey_val - realized_val
-            else:
-                error = np.nan
-
-            error_values.append(error)
-
-        error_col = f"{survey}_expected_change_error"
-        errors[error_col] = error_values
+        errors[f"{survey}_expected_change_error"] = (
+            survey_errors[source].reindex(quarters).to_numpy()
+        )
 
     return pd.DataFrame(errors)
 
