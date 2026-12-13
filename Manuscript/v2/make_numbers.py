@@ -4,7 +4,7 @@
 
 Run after run_noise_filter, run_noise_filter_groups, run_preliminary --exact,
 run_slopes_disagreement, run_inflation_race, run_spf_individuals, run_model_crowd, run_model_crowd_long (and again with
-`--early-day 20 --prefix long20`),
+`--early-day 20 --prefix long20`), run_hybrid_benchmarks,
 run_survey_date (to 2026, into Output/SurveyDate_2026; the error targets, into
 Output/SurveyDate_errors_v3; and `--targets michigan_1yr michigan_5yr --cutoffs -1
 --out-dir Output/SurveyDate_release`, the day before each preliminary release). The text writes \\N{key};
@@ -326,6 +326,50 @@ for pk_long, pk in LPER.items():
     g = lm[(lm.period == pk_long) & (lm.model == "survey: household survey")]
     N[f"lc.household.{pk}"] = f"{g.rmse.iloc[0]:.2f}"
 
+# ---- benchmarks that hand the model what forecasters know ------------------------------------------------
+HY = {"record: median of the models since 1981": "rec81", "record: median of the models since 2002": "rec02", "record: machine learning": "recml",
+      "endpoint: glide path": "glide", "endpoint: autoregression on the gap": "argap", "endpoint: VAR on the gap": "vargap",
+      "endpoint: machine learning with the long-run forecast": "mlanchor", "endpoint: machine learning around the glide path": "mlglide",
+      "survey: machine learning with the survey": "mlsurvey", "survey: machine learning correcting the survey": "mlcorrect",
+      "survey: rolling intercept and slope": "line", "survey: glide path from the survey's forecast of the current quarter": "ends",
+      "survey: rolling elastic net with the survey, long": "blmlong", "survey: rolling elastic net with the survey, rich": "blmrich",
+      "staff: Federal Reserve staff forecast": "staff"}
+YPER = {"1981-2019": "8119", "1981-2001": "8101", "1995-2018": "9518", "1992-2019": "9219", "2002-2019": "0219", "2020-2024": "2024", "1992-2024": "9224"}
+N["blm.ratio"] = "0.85"       # Bianchi, Ludvigson and Ma (2022), their table of out-of-sample ratios, SPF median, working-paper version
+hy = pd.read_csv(OUT / "InflationRace" / "hybrid_scores.csv")
+for r in hy.to_dict("records"):
+    if r["forecast"] not in HY:
+        continue
+    k = f"{HY[r['forecast']]}.{YPER[r['period']]}"
+    N["hy.rmse." + k], N["hy.ratio." + k], N["hy.mse." + k] = f"{r['rmse']:.2f}", f"{r['ratio']:.2f}", f"{r['mse ratio']:.2f}"
+    N["hy.survey." + k], N["hy.q." + k], N["hy.first." + k] = f"{r['rmse survey']:.2f}", str(int(r["quarters"])), r["first"][:4]
+    N["hy.p." + k], N["hy.ps." + k] = pval(r["p beats survey"]), pval(r["p survey beats"])
+    N["hy.w." + k], N["hy.t0." + k], N["hy.t1." + k] = signed(r["weight on survey"]), signed(r["t weight zero"], 1), signed(r["t weight one"], 1)
+    N["hy.mark." + k] = "*" if r["p beats survey"] < 0.05 else ("$\\dagger$" if r["p survey beats"] < 0.05 else "")
+
+
+def ladder_cell(code, pk):
+    k = f"{code}.{pk}"
+    if "hy.rmse." + k not in N or (pk == "9219" and N["hy.first." + k] != "1992"):       # a forecast that starts in 2002 has no 1992-2019 entry
+        return "--"
+    return f"{N['hy.rmse.' + k]} ({N['hy.ratio.' + k]}){N['hy.mark.' + k]}"
+
+
+out = ["\\begin{tabular}{lccc}", "\\toprule", " & 1992--2019 & 2002--2019 & 2020--2024 \\\\", "\\midrule"]
+for head, members in (("The public record alone", (("Median of the models since 1981", "rec81"), ("Median of the models since 2002", "rec02"), ("Machine learning", "recml"))),
+                      ("With the long-run forecast of the last survey", (("Glide path", "glide"), ("Autoregression on the gap", "argap"), ("VAR on the gap", "vargap"),
+                                                                       ("Machine learning with the long-run forecast", "mlanchor"), ("Machine learning around the glide path", "mlglide"))),
+                      ("With the survey of the same quarter", (("Machine learning with the survey", "mlsurvey"), ("Machine learning correcting the survey", "mlcorrect"),
+                                                              ("Survey, rolling intercept and slope", "line"), ("Glide path between the survey's two ends", "ends"))),
+                      ("Outside benchmark", (("Federal Reserve staff", "staff"),))):
+    out.append(f"\\multicolumn{{4}}{{l}}{{\\emph{{{head}}}}} \\\\")
+    for label, code in members:
+        out.append("\\quad " + label + " & " + " & ".join(ladder_cell(code, pk) for pk in ("9219", "0219", "2024")) + " \\\\")
+out.append("\\midrule")
+out.append("Survey & " + " & ".join(N[f"hy.survey.glide.{pk}"] for pk in ("9219", "0219", "2024")) + " \\\\")
+out += ["\\bottomrule", "\\end{tabular}"]
+(HERE / "tables" / "ladder.tex").write_text("\n".join(out) + "\n")
+
 # ---- tables of the filter and of the preliminary release ------------------------------------------
 rows = [("Before the release, target: the preliminary reading", "bp", "bpp"), ("Before the release, target: the final reading", "bf", None),
         ("After the release, gain over the preliminary", "ag", "ap")]
@@ -364,4 +408,4 @@ out += ["\\bottomrule", "\\end{tabular}"]
 body = ["\\makeatletter", "\\newcommand{\\N}[1]{\\@ifundefined{N@#1}{\\PackageError{paper}{Unknown number #1}{Run make_numbers.py}}{\\csname N@#1\\endcsname}}"]
 body += [f"\\@namedef{{N@{k}}}{{{v}}}" for k, v in sorted(N.items())] + ["\\makeatother"]
 (HERE / "numbers.tex").write_text("\n".join(body) + "\n")
-print(len(N), "numbers;", "tables: information, release, revision, slopes, disagreement, race")
+print(len(N), "numbers;", "tables: information, release, revision, slopes, disagreement, race, ladder")
