@@ -204,7 +204,7 @@ def main() -> None:
             g = m.dropna(subset=[name])
             c[f"rmse {name}"] = stats.rmse(g.realized.to_numpy(), g[name].to_numpy())
         crowd.append(c)
-        g = pd.concat([top.rename("top"), consensus.rename("all"), realized.rename("realized")], axis=1)[a:z].dropna()
+        g = pd.concat([top.rename("top"), consensus.rename("all"), realized.rename("realized")], axis=1).sort_index()[a:z].dropna()
         persistence.append({"period": per, "n": len(g), "rmse past top third": stats.rmse(g.realized.to_numpy(), g.top.to_numpy()),
                             "rmse median of all": stats.rmse(g.realized.to_numpy(), g["all"].to_numpy()),
                             "p top beats all": stats.diebold_mariano(g.realized.to_numpy(), g.top.to_numpy(), g["all"].to_numpy(), 5)["p_value"],

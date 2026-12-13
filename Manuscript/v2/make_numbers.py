@@ -3,7 +3,8 @@
     PYTHONPATH=. python Manuscript/v2/make_numbers.py
 
 Run after run_noise_filter, run_noise_filter_groups, run_preliminary --exact,
-run_slopes_disagreement, run_inflation_race, run_spf_individuals, run_model_crowd,
+run_slopes_disagreement, run_inflation_race, run_spf_individuals, run_model_crowd, run_model_crowd_long (and again with
+`--early-day 20 --prefix long20`),
 run_survey_date (to 2026, into Output/SurveyDate_2026; the error targets, into
 Output/SurveyDate_errors_v3; and `--targets michigan_1yr michigan_5yr --cutoffs -1
 --out-dir Output/SurveyDate_release`, the day before each preliminary release). The text writes \\N{key};
@@ -295,6 +296,35 @@ for r in pd.read_csv(OUT / "InflationRace" / "model_crowd.csv").to_dict("records
 for r in pd.read_csv(OUT / "InflationRace" / "model_crowd_curve.csv").to_dict("records"):
     pk = HPER[r["period"]]
     N[f"mcc.m.{r['k']}.{pk}"], N[f"mcc.f.{r['k']}.{pk}"] = f"{r['rmse models']:.2f}", f"{r['rmse forecasters']:.2f}"
+
+# ---- the two crowds since 1981 -----------------------------------------------------------------------
+LPER = {"1981-2019": "8119", "1981-2001": "8101", "2002-2019": "0219", "2020-2024": "2024", "1981-2024": "8124", "1986-2019": "8619", "1991-2019": "9119"}
+LC = {"median of the models": "", "median of the models that use no survey": "nosurvey.", "median of the models on four series": "four.",
+      "median of the class medians": "class.", "mean of the models": "mean."}
+for prefix, tag in (("long", "lc"), ("long20", "lc20")):
+    for r in pd.read_csv(OUT / "InflationRace" / f"{prefix}_crowd.csv").to_dict("records"):
+        pk = LPER[r["period"]]
+        N[f"{tag}.n"] = str(int(r["models"])); N[f"{tag}.q.{pk}"] = str(int(r["quarters"])); N[f"{tag}.years.{pk}"] = str(int(r["quarters"]) // 4)
+        N[f"{tag}.survey.{pk}"] = f"{r['rmse survey']:.2f}"
+        N[f"{tag}.bias.s.{pk}"], N[f"{tag}.bias.m.{pk}"] = signed(r["bias survey"]), signed(r["bias median of the models"])
+        N[f"{tag}.nbeat.{pk}"] = str(int(round(r["share of models beating the survey"] * r["models"])))
+        N[f"{tag}.gap.{pk}"] = f"{100 * (r['rmse median of the models'] / r['rmse survey'] - 1):.0f}"
+        for name, k in LC.items():
+            N[f"{tag}.{k}median.{pk}"] = f"{r['rmse ' + name]:.2f}"
+            N[f"{tag}.{k}p.{pk}"] = pval(r[f"p survey beats {name}"])
+            N[f"{tag}.{k}w.{pk}"] = signed(r[f"weight on survey next to {name}"])
+            N[f"{tag}.{k}t0.{pk}"], N[f"{tag}.{k}t1.{pk}"] = signed(r[f"t weight zero, {name}"], 1), signed(r[f"t weight one, {name}"], 1)
+        sub = [r["rmse " + n] for n in LC if n != "median of the models"]
+        N[f"{tag}.sub.lo.{pk}"], N[f"{tag}.sub.hi.{pk}"] = f"{min(sub):.2f}", f"{max(sub):.2f}"
+for r in pd.read_csv(OUT / "InflationRace" / "long_individuals.csv").to_dict("records"):
+    pk = LPER[r["period"]]
+    N[f"lci.n.{pk}"] = str(int(r["forecasters"]))
+    N[f"lci.share.cons.{pk}"], N[f"lci.share.models.{pk}"] = f"{100 * r['share beating median of forecasters']:.0f}", f"{100 * r['share beating median of the models']:.0f}"
+    N[f"lci.top.{pk}"], N[f"lci.all.{pk}"], N[f"lci.p.{pk}"] = f"{r['rmse past top third']:.2f}", f"{r['rmse median of all']:.2f}", pval(r["p top beats all"])
+lm = pd.read_csv(OUT / "InflationRace" / "long_crowd_members.csv")
+for pk_long, pk in LPER.items():
+    g = lm[(lm.period == pk_long) & (lm.model == "survey: household survey")]
+    N[f"lc.household.{pk}"] = f"{g.rmse.iloc[0]:.2f}"
 
 # ---- tables of the filter and of the preliminary release ------------------------------------------
 rows = [("Before the release, target: the preliminary reading", "bp", "bpp"), ("Before the release, target: the final reading", "bf", None),

@@ -5,7 +5,8 @@
 The API key is read from the environment variable FRED_API_KEY (or KEY) and
 is never written to disk or printed. Files go to Input/Data/raw/monthly/alfred
 (one row per observation and vintage period: date, realtime_start,
-realtime_end, value) and Input/Data/raw/monthly/fred_daily (date, value).
+realtime_end, value), Input/Data/raw/monthly/fred_daily and
+Input/Data/raw/monthly/fred_monthly (date, value).
 """
 
 import argparse
@@ -38,6 +39,11 @@ DAILY = {
     "DTWEXBGS": "Broad dollar index (2006 on)",
     "DTWEXB": "Broad dollar index (to 2019)",
     "BAA10Y": "Baa spread over 10-year Treasury",
+}
+MONTHLY = {
+    "GS10": "10-year Treasury yield, monthly average (from 1953)",
+    "TB3MS": "3-month Treasury bill, monthly average (from 1934)",
+    "WTISPLC": "Spot price of West Texas crude oil, monthly (from 1946)",
 }
 API = "https://api.stlouisfed.org/fred/series/observations"
 
@@ -87,17 +93,30 @@ def _observations(series: str, key: str, all_vintages: bool) -> pd.DataFrame:
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--data-dir", default="Input/Data")
+    ap.add_argument("--only", nargs="*", help="series to download (default: all)")
     args = ap.parse_args()
     key = _key()
     base = Path(args.data_dir) / "raw" / "monthly"
     (base / "alfred").mkdir(parents=True, exist_ok=True)
     (base / "fred_daily").mkdir(parents=True, exist_ok=True)
     for series in VINTAGED:
+        if args.only and series not in args.only:
+            continue
         frame = _observations(series, key, True)[["date", "realtime_start", "realtime_end", "value"]]
         frame.to_csv(base / "alfred" / f"{series}.csv", index=False)
         print(f"{series:14s} {len(frame):7d} rows, vintages from {frame.realtime_start.min()}, "
               f"data {frame.date.min()} to {frame.date.max()}")
+    wanted = set(args.only or [])
+    (base / "fred_monthly").mkdir(parents=True, exist_ok=True)
+    for series in MONTHLY:
+        if wanted and series not in wanted:
+            continue
+        frame = _observations(series, key, False)[["date", "value"]]
+        frame.to_csv(base / "fred_monthly" / f"{series}.csv", index=False)
+        print(f"{series:14s} {len(frame):7d} months, {frame.date.min()} to {frame.date.max()}")
     for series in DAILY:
+        if wanted and series not in wanted:
+            continue
         frame = _observations(series, key, False)[["date", "value"]]
         frame.to_csv(base / "fred_daily" / f"{series}.csv", index=False)
         print(f"{series:14s} {len(frame):7d} days, {frame.date.min()} to {frame.date.max()}")

@@ -102,24 +102,30 @@ def mean_pairwise_correlation(errors: pd.DataFrame, min_overlap: int = 20) -> fl
     return float(np.nanmean(upper))
 
 
-def summarize(F: pd.DataFrame, survey: pd.Series, realized: pd.Series, panel: pd.DataFrame, delay: int = 5):
-    """Scores of the members, of their median and mean, and the two crowd curves, by period."""
+def summarize(F: pd.DataFrame, survey: pd.Series, realized: pd.Series, panel: pd.DataFrame, delay: int = 5, periods=None, subsets=None):
+    """Scores of the members, of their median and mean, and the two crowd curves, by period.
+
+    `subsets` names groups of columns whose median is scored next to the median of all (by default the
+    models that use no survey and the direct models)."""
+    periods = PERIODS if periods is None else periods
     members, summary, curves = [], [], []
     classes = pd.Series({c: c.split(":")[0] for c in F.columns})
     no_survey = [c for c in F.columns if "SPF ten-year" not in c and "other survey" not in c and not c.endswith(", all")]
+    if subsets is None:
+        subsets = {"median of the models that use no survey": no_survey, "median of the direct models": list(classes.index[classes == "direct"])}
     crowd = pd.DataFrame({"median of the models": F.median(axis=1), "mean of the models": F.mean(axis=1),
                           "median of the class medians": F.T.groupby(classes).median().T.median(axis=1),
-                          "median of the models that use no survey": F[no_survey].median(axis=1),
-                          "median of the direct models": F[classes.index[classes == "direct"]].median(axis=1)})
-    for per, (a, z) in PERIODS.items():
-        m = pd.concat([F, crowd, survey.rename("survey"), realized.rename("realized")], axis=1)[a:z].dropna()
+                          **{name: F[list(cols)].median(axis=1) for name, cols in subsets.items()}})
+    for per, (a, z) in periods.items():
+        m = pd.concat([F, crowd, survey.rename("survey"), realized.rename("realized")], axis=1).sort_index()[a:z].dropna()
         y, s = m.realized.to_numpy(), m.survey.to_numpy()
         e_survey = stats.rmse(y, s)
         rm = {c: stats.rmse(y, m[c].to_numpy()) for c in F.columns}
         members += [{"period": per, "model": c, "class": classes[c], "rmse": v, "ratio to survey": v / e_survey,
                      "ratio to median of the models": v / stats.rmse(y, m["median of the models"].to_numpy())} for c, v in rm.items()]
         ind = panel[a:z]
-        row = {"period": per, "quarters": len(m), "models": F.shape[1], "rmse survey": e_survey,
+        row = {"period": per, "quarters": len(m), "models": F.shape[1], "rmse survey": e_survey, "bias survey": float((s - y).mean()),
+               "bias median of the models": float((m["median of the models"].to_numpy() - y).mean()),
                "median rmse of a model": float(np.median(list(rm.values()))),
                "median rmse of a forecaster": float(np.median([stats.rmse(realized[g.index].to_numpy(), g.to_numpy()) for g in
                                                                (ind[c].dropna()[lambda v: np.isfinite(realized.reindex(v.index))] for c in ind.columns)
