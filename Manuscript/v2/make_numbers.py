@@ -348,9 +348,12 @@ for r in hy.to_dict("records"):
     N["hy.mark." + k] = "*" if r["p beats survey"] < 0.05 else ("$\\dagger$" if r["p survey beats"] < 0.05 else "")
 
 
+LADDER_START = {"8119": "1981", "9219": "1992"}
+
+
 def ladder_cell(code, pk):
     k = f"{code}.{pk}"
-    if "hy.rmse." + k not in N or (pk == "9219" and N["hy.first." + k] != "1992"):       # a forecast that starts in 2002 has no 1992-2019 entry
+    if "hy.rmse." + k not in N or N["hy.first." + k] != LADDER_START.get(pk, N["hy.first." + k]):       # a forecast that starts later has no entry for the longer period
         return "--"
     return f"{N['hy.rmse.' + k]} ({N['hy.ratio.' + k]}){N['hy.mark.' + k]}"
 
@@ -369,6 +372,21 @@ out.append("\\midrule")
 out.append("Survey & " + " & ".join(N[f"hy.survey.glide.{pk}"] for pk in ("9219", "0219", "2024")) + " \\\\")
 out += ["\\bottomrule", "\\end{tabular}"]
 (HERE / "tables" / "ladder.tex").write_text("\n".join(out) + "\n")
+
+# the short version of the ladder for the main text
+cols = ("8119", "9219", "0219", "2024")
+out = ["\\begin{tabular}{lcccc}", "\\toprule", " & 1981--2019 & 1992--2019 & 2002--2019 & 2020--2024 \\\\", "\\midrule"]
+for head, members in (("The public record alone", ((f"Median of {N['lc.n']} models, data since 1960", "rec81"), (f"Median of {N['mc.n']} models, data since 1992", "rec02"), ("Machine learning", "recml"))),
+                      ("Handed the long-run forecast of the last survey", (("Glide path, nothing estimated", "glide"), ("Machine learning", "mlanchor"))),
+                      ("Handed the survey of the same quarter", (("Machine learning", "mlsurvey"), ("Glide path between the survey's two ends", "ends"))),
+                      ("Outside benchmark", (("Federal Reserve staff", "staff"),))):
+    out.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{{head}}}}} \\\\")
+    for label, code in members:
+        out.append("\\quad " + label + " & " + " & ".join(ladder_cell(code, pk) for pk in cols) + " \\\\")
+out.append("\\midrule")
+out.append("SPF median & " + " & ".join(N[f"hy.survey.{'rec81' if pk == '8119' else 'glide'}.{pk}"] for pk in cols) + " \\\\")
+out += ["\\bottomrule", "\\end{tabular}"]
+(HERE / "tables" / "machines.tex").write_text("\n".join(out) + "\n")
 
 # ---- tables of the filter and of the preliminary release ------------------------------------------
 rows = [("Before the release, target: the preliminary reading", "bp", "bpp"), ("Before the release, target: the final reading", "bf", None),
@@ -408,4 +426,4 @@ out += ["\\bottomrule", "\\end{tabular}"]
 body = ["\\makeatletter", "\\newcommand{\\N}[1]{\\@ifundefined{N@#1}{\\PackageError{paper}{Unknown number #1}{Run make_numbers.py}}{\\csname N@#1\\endcsname}}"]
 body += [f"\\@namedef{{N@{k}}}{{{v}}}" for k, v in sorted(N.items())] + ["\\makeatother"]
 (HERE / "numbers.tex").write_text("\n".join(body) + "\n")
-print(len(N), "numbers;", "tables: information, release, revision, slopes, disagreement, race, ladder")
+print(len(N), "numbers;", "tables: information, release, revision, slopes, disagreement, race, ladder, machines")

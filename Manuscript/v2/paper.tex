@@ -205,7 +205,57 @@ For professionals, the interquartile range of the one-year forecasts gains \N{hp
 
 \section{Can a machine beat the surveys?} \label{sec:race}
 
-The surveys are forecasts of inflation as well as objects to forecast. This section asks whether a forecaster who holds the public record of each survey date, and no survey, does better for CPI inflation over the following year. The benchmarks are inflation of the past year; exponential smoothing of monthly inflation, the reduced form of the trend model of \citet{StockWatson2007}; four Phillips curves, averaged; a monthly VAR in inflation, unemployment, industrial production and employment with a Minnesota prior; a glide path in which the last three months of inflation decay toward the latest SPF ten-year forecast at the rate of \citet{FaustWright2013}, with nothing estimated; and the machine-learning models of Section \ref{sec:information} with all \N{nfeatures} variables. Each uses the data and the vintages of the survey date. Table \ref{tab:race} gives the root mean squared errors before and after 2020.
+The surveys are forecasts of inflation as well as objects to forecast. This section asks whether a forecaster who holds the public record of each survey date does better for CPI inflation over the following year, and what a model must be handed to be level with the professionals. Every model uses the data and the vintages of the survey date. Table \ref{tab:machines} has the main comparisons for the SPF. Appendix \ref{app:race} has each model, the household survey, the individual forecasters and the tests.
+
+\begin{table}[!htbp]
+\centering
+\caption{Year-ahead CPI inflation: the SPF median against models of the public record, and against models handed part of what the forecasters know}
+\label{tab:machines}
+\begin{threeparttable}
+\small
+\input{tables/machines}
+\begin{tablenotes}\footnotesize
+\item Root mean squared error in points of annual inflation, in parentheses its ratio to the error of the SPF median, all in real time at the survey deadline. A dagger: the survey beats the forecast with a one-sided Diebold--Mariano $p$-value below 0.05; an asterisk would mark the reverse. A dash: the forecast needs data that start later, or the staff forecast is not yet public. Machine learning: median of four models on the \N{nfeatures} variables of Section \ref{sec:information}. Glide path: the last three months of inflation decay toward the ten-year forecast of the previous survey at the rate of \citet{FaustWright2013}. Two ends: the same path started from the survey's forecast of the current quarter. Staff: the last Greenbook or Tealbook forecast dated before the survey. Table \ref{tab:ladder} has the other steps.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\textbf{The public record alone.} No model of the public record beats the SPF median before 2020. Past inflation, smoothing rules, Phillips curves, a small VAR and machine learning have errors \N{racer.s.lo.0219} to \N{racer.s.hi.0219} times the survey's in 2002 to 2019, and machine learning is the closest. One model can lose where many would not, so we build two crowds of models and take their median, as the survey does with its forecasters. The first has \N{mc.n} models on the variables of Section \ref{sec:information}, which start in 1992. Its median stops \N{mc.gap.0219}\% short of the survey in 2002 to 2019, a distance that \N{mc.years.0219} non-overlapping years cannot tell from zero ($p=$ \N{mc.p.0219}). The second has \N{lc.n} models on series that go back to 1960, so that it can be scored from the survey's first CPI forecast in 1981. Over 1981 to 2019 its median has an error of \N{lc.median.8119} against \N{lc.survey.8119} for the survey ($p=$ \N{lc.p.8119}, \N{lc.q.8119} quarters), and none of the \N{lc.n} models has a lower error than the survey. What these models lack is the level of inflation. Their median was \N{lc.bias.m.8119} point above realized inflation on average and the survey \N{lc.bias.s.8119}: a model that learns from past data carries the inflation of those years into its forecast, and the professionals lowered theirs sooner.
+
+\textbf{The forecaster or the median.} The margin belongs to the median and to no forecaster in it. Before 2020 one forecaster drawn at random each quarter has an error of \N{crowd.1.0219}, between machine learning (\N{crowdm.ml.0219}) and the glide path (\N{crowdm.glide.0219}), and \N{ind.share.cons.0219}\% of the \N{ind.n.0219} forecasters with at least twenty answers beat the median of all. Being ahead does not last. The third of the forecasters who were most accurate over the last six years have a median error of \N{pers.top.0219} afterwards, against \N{pers.all.0219} for the median of all. The data give no sign of information held by a few.
+
+\textbf{Handing the model what forecasters know.} The literature closes the distance by giving the model part of the forecasters' knowledge: \citet{FaustWright2013} let inflation glide from the present to the long-run forecast of a survey, \citet{Wright2013} and \citet{TallmanZaman2020} move VAR forecasts toward survey forecasts, and \citet{BianchiLudvigsonMa2022} put the survey among the predictors of a machine-learning model. The lower rows of Table \ref{tab:machines} follow that ladder from 1992, when the survey's ten-year forecast starts. The long-run forecast does the first part of the work. From 1992 to 2019 the models that learn the level from the record have an error \N{hy.ratio.rec81.9219} times the survey's, and a glide path that estimates nothing and takes the level from the previous survey \N{hy.ratio.glide.9219} times. The reading of the present does the rest. Started from the survey's own forecast of the current quarter, the glide path has \N{hy.ratio.ends.9219} times the survey's error, and next to it the survey's year-ahead forecast earns a weight of \N{hy.w.ends.9219} ($t=$ \N{hy.t0.ends.9219}). To the precision of these data, the professionals' year-ahead forecast is their view of the present quarter and their view of the long run, with a fixed rate of decay between them.
+
+Estimation adds nothing on top. Machine learning has the same error with the long-run forecast or with the survey among its predictors as without (\N{hy.rmse.mlanchor.0219}, \N{hy.rmse.mlsurvey.0219} and \N{hy.rmse.recml.0219} in 2002 to 2019), and asked to correct the survey it loses to the survey left alone. This differs from \citet{BianchiLudvigsonMa2022}, whose machine has \N{blm.ratio} of the squared error of the SPF median for the GDP deflator in 1995 to 2018. Our simpler version of their design has \N{hy.mse.blmlong.9518} times the squared error of the survey for CPI inflation over the same years. The Federal Reserve staff, whose forecast was not public at the time, has \N{hy.rmse.staff.8119} against \N{hy.survey.staff.8119} from 1981 to 2019.
+
+\textbf{Households.} Before 2020 every model has a lower error than the Michigan median, between \N{racer.m.lo.0219} and \N{racer.m.hi.0219} times the survey's. The median was \N{raceb.m.survey.0219} point above realized inflation on average. In 2020 to 2024 the order reverses: the models have errors \N{racer.m.lo.2024} to \N{racer.m.hi.2024} times that of the household median, which is also ahead of the professionals on their own target (\N{race.s.mich.2024} against \N{race.s.survey.2024}, $p$ \N{racepm.s.mich.2024}). That lead is the level of the answers. Less its own mean error of the last ten years, as known on each date, the household median is level with the glide path in 2020 to 2024 (\N{race.m.debias.2024} against \N{race.m.glide.2024}). Households answered above inflation for twenty years, and in the one episode of high inflation the same level put them closer than anyone else.
+
+The section leaves four statements. One professional forecasts about as well as one good model of the public record. No group of professionals stays ahead of the others. The professionals together are ahead of the models together: by \N{mc.gap.0219}\%, not established, against models that are handed the regime of low inflation by their sample, and by \N{lc.gap.8119}\% since 1981 against models that have to learn the level from the record. And that margin is two pieces of knowledge, where inflation is now and where it returns to. A model that is given both, with nothing estimated, is level with the survey. In 2020 to 2024 the glide path is slightly ahead of the survey (a ratio of \N{hy.ratio.glide.2024}), which \N{race.years.2024} non-overlapping years cannot establish.
+
+\gap{The open points of this section are listed at the end of Appendix \ref{app:race}.}
+
+\section{What does not work} \label{sec:negative}
+
+\textbf{2025.} In 2025 every filter loses to the no-change forecast for the long-run median (at day 21, \N{d21.5.25} for the fixed-variance filter), and the pump price explains none of the rise in the one-year median. Readings moved by more than a point within a few months, for reasons outside the model.
+
+\textbf{The one-year median in quiet times.} In 2015 to 2019 the fixed-variance filter with pump prices loses to no-change at one year (at day 21, \N{d21.1.15}), because the response to pump prices that it learned in 2002 to 2014 had weakened. The moving-variance filter does not lose there, but it was written afterwards.
+
+\gap{This section is to be completed with the instability of the pump-price response, the New York Fed survey (where no filter forecasts the next reading) and the fixed-panel SPF targets.}
+
+\section{Conclusion} \label{sec:conclusion}
+
+A new reading of expected inflation is three things: what could have been forecast the day before, sampling error, and news. For the one-year Michigan median the forecastable part is the pump price. For the long-run median it is mostly the reversal of last month's sampling error, and the same logic forecasts a quarter of the revision between the preliminary and the final reading. A reader of these surveys can use both forecasts on the day of each release, with a filter that has no weight to tune.
+
+\gap{Conclusion to be written once the frame is agreed. Authorship line, title and venue are open.}
+
+\bibliographystyle{../ecta}
+\bibliography{../references,references_v2}
+
+\appendix
+
+\section{Surveys against machines: details} \label{app:race}
+
+This appendix gives the comparisons behind Section \ref{sec:race}: each model against each survey, the tests of information that the public record lacks, the individual forecasters, the two crowds of models, and every step of the ladder. The first benchmarks are inflation of the past year; exponential smoothing of monthly inflation, the reduced form of the trend model of \citet{StockWatson2007}; four Phillips curves, averaged; a monthly VAR in inflation, unemployment, industrial production and employment with a Minnesota prior; a glide path in which the last three months of inflation decay toward the latest SPF ten-year forecast at the rate of \citet{FaustWright2013}, with nothing estimated; and the machine-learning models of Section \ref{sec:information} with all \N{nfeatures} variables. Each uses the data and the vintages of the survey date. Table \ref{tab:race} gives the root mean squared errors before and after 2020.
 
 \begin{table}[!htbp]
 \centering
@@ -259,25 +309,7 @@ The long-run forecast does the first part of the work. From 1992 to 2019 the med
 
 Estimation adds nothing on top. Before 2020 an autoregression or a VAR estimated on the gap between inflation and the long-run forecast does worse than the glide path with a fixed rate. Machine learning with the long-run forecast among its predictors, or with the survey of the same quarter among them, has the same error as machine learning without (\N{hy.rmse.mlanchor.0219}, \N{hy.rmse.mlsurvey.0219} and \N{hy.rmse.recml.0219} in 2002 to 2019), and machine learning asked to correct the survey loses to the survey left alone. Removing the survey's own bias with a rolling intercept and slope raises its error by a factor of \N{hy.ratio.line.9219} before 2020 and of \N{hy.ratio.line.2024} after. This differs from \citet{BianchiLudvigsonMa2022}, whose machine has \N{blm.ratio} of the squared error of the SPF median for the GDP deflator in 1995 to 2018. Our version of their design, an elastic net on rolling windows with the survey among the predictors, has \N{hy.mse.blmlong.9518} times the squared error of the survey for CPI inflation over the same years. The Federal Reserve staff, an outside benchmark that was not public at the time, has \N{hy.rmse.staff.8119} against \N{hy.survey.staff.8119} for the survey from 1981 to 2019.
 
-The individual forecasts, the two crowds and the ladder leave four statements. One professional forecasts about as well as one good model of the public record. No group of professionals stays ahead of the others, so the data give no sign of information held by a few. The professionals together are ahead of the models together: by \N{mc.gap.0219}\%, not established, against models that are handed the regime of low inflation, and by \N{lc.gap.8119}\% since 1981 against models that have to learn the level of inflation from the record. And that margin is two pieces of knowledge, where inflation is now and where it returns to. A model that is given both, with nothing estimated, is level with the survey.
-
 \gap{One exploratory pass. Not in the models: oil futures. The glide path of Table \ref{tab:race} uses headline CPI. The 2020 to 2024 comparisons rest on \N{race.years.2024} non-overlapping years. The members of the crowd of models are our choice. Before 1990Q3 the survey dates are assumed (the tenth of the middle month of the quarter). Consumer prices before November 1998 come from the first archived vintage, cut at the release lag. The models since 1981 have no published long-run forecast to return to; those of the 1980s (Blue Chip, Livingston) are not in our data and would be the strongest missing member. Models with drifting coefficients are also missing. The test of one answer next to the others has little power when the informed forecasters are many. The individual forecasts are not corrected for the day each forecaster answered. Our version of the design of Bianchi, Ludvigson and Ma is simpler than theirs (no factors from large panels, no switch on the term spread) and the target differs (CPI, not the GDP deflator), so the contrast with their result is not yet a replication; their figure is typed from the working paper. The survey's forecast of the current quarter is the median of the individual answers. The staff forecast is matched to survey dates by our rule. Wright (2013) and Tallman and Zaman (2020) are read in abstract only. The Phillips curves and the VAR are our own small versions, not those of the earlier draft.}
 
-\section{What does not work} \label{sec:negative}
-
-\textbf{2025.} In 2025 every filter loses to the no-change forecast for the long-run median (at day 21, \N{d21.5.25} for the fixed-variance filter), and the pump price explains none of the rise in the one-year median. Readings moved by more than a point within a few months, for reasons outside the model.
-
-\textbf{The one-year median in quiet times.} In 2015 to 2019 the fixed-variance filter with pump prices loses to no-change at one year (at day 21, \N{d21.1.15}), because the response to pump prices that it learned in 2002 to 2014 had weakened. The moving-variance filter does not lose there, but it was written afterwards.
-
-\gap{This section is to be completed with the instability of the pump-price response, the New York Fed survey (where no filter forecasts the next reading) and the fixed-panel SPF targets.}
-
-\section{Conclusion} \label{sec:conclusion}
-
-A new reading of expected inflation is three things: what could have been forecast the day before, sampling error, and news. For the one-year Michigan median the forecastable part is the pump price. For the long-run median it is mostly the reversal of last month's sampling error, and the same logic forecasts a quarter of the revision between the preliminary and the final reading. A reader of these surveys can use both forecasts on the day of each release, with a filter that has no weight to tune.
-
-\gap{Conclusion to be written once the frame is agreed. Authorship line, title and venue are open.}
-
-\bibliographystyle{../ecta}
-\bibliography{../references,references_v2}
 
 \end{document}
