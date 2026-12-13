@@ -201,7 +201,7 @@ For professionals, the interquartile range of the one-year forecasts gains \N{hp
 
 \textbf{Between the surveys.} The household one-year median minus the professional one, dated to the SPF deadline, is forecastable from the latest household reading (\N{hp.michigan_minus_spf_1yr.other.0224}, $p$ \N{hpe.michigan_minus_spf_1yr.other.0224}) and from energy prices (\N{hp.michigan_minus_spf_1yr.energy.0224}, and \N{hp.michigan_minus_spf_1yr.energy.0219} before 2020). The gap opens when energy prices rise, because the household answer responds to them and the professional one-year forecast responds much less.
 
-\gap{One exploratory pass with five models per information set, against ten in Section \ref{sec:information}. The SPF dispersion is not corrected for changes in who answers. With all variables the forecast of the gap between surveys fails badly (\N{hp.michigan_minus_spf_1yr.all.0224}), which needs a look. The household dispersion ends in 2024, with the individual answers.}
+\gap{One exploratory pass with five models per information set, against ten in Section \ref{sec:information}. The SPF dispersion is not corrected for changes in who answers. With all variables the forecast of the gap between the surveys fails (\N{hp.michigan_minus_spf_1yr.all.0224}): three of the five models are linear regressions on 65 variables with about a hundred quarters, and for this target the penalty chosen on the training window sat at its lower bound, so they overfit. The ten-model set of Section \ref{sec:information} is to be used here. The household dispersion ends in 2024, with the individual answers.}
 
 \section{What does not work} \label{sec:negative}
 
