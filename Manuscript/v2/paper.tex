@@ -32,7 +32,7 @@
 \maketitle
 
 \begin{abstract}
-Survey measures of expected inflation are published as point estimates and read as signals. We ask how well each new reading can be forecast from what is public the day before it appears, and how much of its movement is sampling error. For the Michigan survey, sampling error is about half of the variance of the monthly change in the one-year median and about three quarters for the long-run median. A filter that takes the sampling variance from the individual answers, with no estimated weight, lowers the mean squared error of the no-change forecast of the next reading by a proportion of \N{bp.1.mv.0224} at one year, where pump prices carry the information, and of \N{bp.5.mv.0224} at the long horizon. The survey's own preliminary release provides an independent test: on the day the preliminary long-run reading is published, a forecast of the final reading with no estimated coefficient has a mean squared error \N{ag.5.mv.0224} lower, as a proportion, than the preliminary itself. For professional forecasters the gain is about a fifth, it comes from broad information, and the noise is of a different kind: who answered, not how many.
+Survey measures of expected inflation are published as point estimates and read as signals. We ask how well each new reading can be forecast from what is public the day before it appears, and how much of its movement is sampling error. For the Michigan survey, sampling error is about half of the variance of the monthly change in the one-year median and about three quarters for the long-run median. A filter that takes the sampling variance from the individual answers, with no estimated weight, lowers the mean squared error of the no-change forecast of the next reading by a proportion of \N{bp.1.mv.0224} at one year, where pump prices carry the information, and of \N{bp.5.mv.0224} at the long horizon. The survey's own preliminary release provides an independent test: on the day the preliminary long-run reading is published, a forecast of the final reading with no estimated coefficient has a mean squared error \N{ag.5.mv.0224} lower, as a proportion, than the preliminary itself. For professional forecasters the gain is about a fifth, it comes from broad information, and the noise is of a different kind: who answered, not how many. As forecasts of inflation, the professionals' answers are not beaten by any model built from the public record of the survey date, and the households' lead over models and professionals in 2020 to 2024 is the upward bias of their answers.
 \end{abstract}
 
 \section{Introduction} \label{sec:introduction}
@@ -49,7 +49,7 @@ The third result uses a source that we have not seen used: the survey's public a
 
 The same design, applied to the difference between horizons and to the spread of answers, gives two further results (Section \ref{sec:horizons}). Energy prices forecast the short end of both term structures: the gap between the one-year and the long-run household medians, and the professionals' forecast for the current quarter, with a gain of \N{hp.spf_nowcast.energy.0224}. The monthly movement of household disagreement is mostly sampling error.
 
-The paper is about forecasting the surveys, not about whether the surveys forecast inflation well. On that second question we have a negative result that we report in Section \ref{sec:negative}: with the same information and models, nothing predicts the forecast errors of either survey out of sample, in line with the long record of surveys being hard to beat \citep{AngBekaertWei2007}. Our evidence that households attend to a narrow set of salient prices agrees with \citet{DAcuntoetal2021}, and the contrast with professionals with \citet{Carroll2003}.
+A last result turns the question around (Section \ref{sec:race}). As forecasts of inflation over the next year, the professionals' answers are not beaten by any model that we build from the public record of the survey date, whether a Phillips curve, a VAR or machine learning, in line with the long record of surveys being hard to beat \citep{AngBekaertWei2007, FaustWright2013}. Households lose to every such model before 2020 and beat all of them, and the professionals, in 2020 to 2024. That lead is the level of their answers, which had been too high for twenty years. Our evidence that households attend to a narrow set of salient prices agrees with \citet{DAcuntoetal2021}, and the contrast with professionals with \citet{Carroll2003}.
 
 \section{Data and the release calendar} \label{sec:data}
 
@@ -203,9 +203,34 @@ For professionals, the interquartile range of the one-year forecasts gains \N{hp
 
 \gap{One exploratory pass with five models per information set, against ten in Section \ref{sec:information}. The SPF dispersion is not corrected for changes in who answers. With all variables the forecast of the gap between the surveys fails (\N{hp.michigan_minus_spf_1yr.all.0224}): three of the five models are linear regressions on 65 variables with about a hundred quarters, and for this target the penalty chosen on the training window sat at its lower bound, so they overfit. The ten-model set of Section \ref{sec:information} is to be used here. The household dispersion ends in 2024, with the individual answers.}
 
-\section{What does not work} \label{sec:negative}
+\section{Can a machine beat the surveys?} \label{sec:race}
 
-\textbf{Forecast errors.} We ran the same models on the error of each survey's one-year forecast (the survey minus realized CPI inflation), against the benchmark of zero. With all variables the gain is \N{eff.m} for the Michigan survey and \N{eff.s} for the SPF; the best of \N{effn.m} combinations of information and model reaches \N{effbest.m} and \N{effbest.s}, with $p$-values of \N{effbestp.m} and \N{effbestp.s}. Measuring realized inflation with the first release of the CPI changes nothing (\N{eff.mf} and \N{eff.sf}). The information that forecasts the surveys does not forecast their mistakes.
+The surveys are forecasts of inflation as well as objects to forecast. This section asks whether a forecaster who holds the public record of each survey date, and no survey, does better for CPI inflation over the following year. The benchmarks are inflation of the past year; exponential smoothing of monthly inflation, the reduced form of the trend model of \citet{StockWatson2007}; four Phillips curves, averaged; a monthly VAR in inflation, unemployment, industrial production and employment with a Minnesota prior; a glide path in which the last three months of inflation decay toward the latest SPF ten-year forecast at the rate of \citet{FaustWright2013}, with nothing estimated; and the machine-learning models of Section \ref{sec:information} with all \N{nfeatures} variables. Each uses the data and the vintages of the survey date. Table \ref{tab:race} gives the root mean squared errors before and after 2020.
+
+\begin{table}[!htbp]
+\centering
+\caption{Year-ahead CPI inflation: root mean squared error of the surveys and of models in real time}
+\label{tab:race}
+\begin{threeparttable}
+\small
+\input{tables/race}
+\begin{tablenotes}\footnotesize
+\item Points of annual inflation; in parentheses the ratio to the survey's error. An asterisk: the forecast beats the survey with a one-sided Diebold--Mariano $p$-value below 0.05; a dagger: the survey beats it. Michigan: \N{racen.m.0219} and \N{racen.m.2024} months, information of day 21. SPF: \N{racen.s.0219} and \N{racen.s.2024} quarters, information of the deadline. Machine learning correcting the survey: the survey less its error as predicted by all variables. Last row: the household reading that was public at the SPF deadline, scored on the professionals' target.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\textbf{Professionals.} Before 2020 no model beats the SPF. Their errors are \N{racer.s.lo.0219} to \N{racer.s.hi.0219} times the survey's, and the closest is machine learning. Handing the survey to the models does not help either. Asked to predict the survey's error from all variables and so to correct it, they do worse than the survey left alone (\N{race.s.mlc.0219} against \N{race.s.survey.0219}, $p$ \N{raceps.s.mlc.0219}), and over 2002 to 2025 the best of \N{effn.m} combinations of information and model lowers the squared error by \N{effbest.s}, with a $p$-value of \N{effbestp.s}. Over the whole sample the survey ties with one model, the glide path (\N{race.s.glide.0224} against \N{race.s.survey.0224}), which says how the professionals' forecast can be described: a reading of recent inflation that returns to their own long-run forecast. In 2020 to 2024 the glide path and the VAR are slightly ahead of the survey (ratios of \N{racer.s.glide.2024} and \N{racer.s.var.2024}), not significantly with \N{racen.s.2024} quarters.
+
+\textbf{Households.} Before 2020 the errors of the models are \N{racer.m.lo.0219} to \N{racer.m.hi.0219} times that of the Michigan median, with machine learning the lowest ($p$ \N{racepm.m.ml.0219}). The median was \N{raceb.m.survey.0219} point above realized inflation on average. In 2020 to 2024 the order reverses: the errors of the models are \N{racer.m.lo.2024} to \N{racer.m.hi.2024} times the survey's, and on the professionals' own target the household reading that was public at the SPF deadline has an error of \N{race.s.mich.2024} against \N{race.s.survey.2024} for the SPF ($p$ \N{racepm.s.mich.2024}).
+
+That lead is the level of the answers. Subtracting from each reading the survey's own mean error over the last ten years, as known on that date, gives an error of \N{race.m.debias.2024} in 2020 to 2024, level with the glide path (\N{race.m.glide.2024}), and of \N{race.m.debias.0219} before 2020, against \N{race.m.survey.0219} for the raw median. Households answered above inflation for twenty years, which cost them against the models, and in the one episode of high inflation the same level put them closer than anyone else. The same correction does not improve the SPF.
+
+\textbf{Information the public record lacks?} That no model beats the professionals could mean that they hold information that our variables do not contain. If so, the survey should keep its weight next to every model. In a regression of realized inflation on the survey and one model, with weights that sum to one, the weight on the SPF before 2020 is \N{racew.s.glide.0219} next to the glide path ($t=$ \N{racet.s.glide.0219}), \N{racew.s.var.0219} next to the VAR ($t=$ \N{racet.s.var.0219}) and \N{racew.s.ml.0219} next to machine learning ($t=$ \N{racet.s.ml.0219}). In 2020 to 2024 it is \N{racew.s.glide.2024} next to the glide path. Before 2020 the survey holds something that a fixed rule lacks. Next to the estimated models its weight is about as large but cannot be told from zero or from one, so the data do not say whether a flexible model of the public record holds it too. After 2020 the survey holds nothing that the glide path lacks. A second reading needs no private information: the survey estimates nothing, while every model has to learn its coefficients from a sample that holds about one independent observation a year. The two readings cannot be told apart with the median forecast.
+
+\gap{One exploratory pass. Not in the models: oil futures and market-based inflation compensation. The glide path uses headline CPI. The 2020 to 2024 comparisons rest on \N{race.years.2024} non-overlapping years. The private-information reading can be tested with the individual SPF forecasts: whether forecasters gain by departing from the consensus and from the glide path, and whether the consensus gains from them. Pages of Faust and Wright (2013) to be checked. The Phillips curves and the VAR are our own small versions, not those of the earlier draft.}
+
+\section{What does not work} \label{sec:negative}
 
 \textbf{2025.} In 2025 every filter loses to the no-change forecast for the long-run median (at day 21, \N{d21.5.25} for the fixed-variance filter), and the pump price explains none of the rise in the one-year median. Readings moved by more than a point within a few months, for reasons outside the model.
 
@@ -220,6 +245,6 @@ A new reading of expected inflation is three things: what could have been foreca
 \gap{Conclusion to be written once the frame is agreed. Authorship line, title and venue are open.}
 
 \bibliographystyle{../ecta}
-\bibliography{../references}
+\bibliography{../references,references_v2}
 
 \end{document}

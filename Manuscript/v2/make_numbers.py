@@ -3,7 +3,7 @@
     PYTHONPATH=. python Manuscript/v2/make_numbers.py
 
 Run after run_noise_filter, run_noise_filter_groups, run_preliminary --exact,
-run_slopes_disagreement,
+run_slopes_disagreement, run_inflation_race,
 run_survey_date (to 2026, into Output/SurveyDate_2026; the error targets, into
 Output/SurveyDate_errors_v3; and `--targets michigan_1yr michigan_5yr --cutoffs -1
 --out-dir Output/SurveyDate_release`, the day before each preliminary release). The text writes \\N{key};
@@ -205,6 +205,48 @@ for label, t in (("Interquartile range, one year", "spf_iqr_1yr"), ("Interquarti
 out += ["\\bottomrule", "\\end{tabular}"]
 (HERE / "tables" / "disagreement.tex").write_text("\n".join(out) + "\n")
 
+# ---- the surveys against model benchmarks for year-ahead inflation ------------------------------
+race = pd.read_csv(OUT / "InflationRace" / "scores.csv")
+RF = {"small VAR": "var", "smoothed inflation": "smooth", "glide path": "glide", "past-year inflation": "past",
+      "Phillips curves": "pc", "machine learning, no survey": "ml", "average of the models": "avg",
+      "machine learning correcting the survey": "mlc", "survey": "survey",
+      "survey less its bias of the last ten years": "debias", "Michigan reading known at the deadline": "mich"}
+RS = {"Michigan": "m", "SPF": "s"}
+for r in race.itertuples():
+    k = f"{RS[r.survey]}.{RF[r.forecast]}.{HPER[r.period]}"
+    N["race." + k] = f"{r.rmse:.2f}"; N["raceb." + k] = signed(r.bias); N[f"racen.{RS[r.survey]}.{HPER[r.period]}"] = str(r.n)
+    if r.forecast != "survey":
+        N["racer." + k] = f"{r.ratio_to_survey:.2f}"
+        N["racepm." + k] = "$<$ 0.001" if r.p_model_beats_survey < 0.001 else f"$=$ {r.p_model_beats_survey:.3f}"
+        N["raceps." + k] = "$<$ 0.001" if r.p_survey_beats_model < 0.001 else f"$=$ {r.p_survey_beats_model:.3f}"
+        N["racew." + k] = signed(r.weight_on_survey); N["racet." + k] = signed(r.t_weight_zero, 1)
+        N["racemark." + k] = "*" if r.p_model_beats_survey < 0.05 else ("$\\dagger$" if r.p_survey_beats_model < 0.05 else "")
+models = race[race.forecast.isin(["small VAR", "smoothed inflation", "glide path", "past-year inflation", "Phillips curves", "machine learning, no survey"])]
+for sv, pk in (("Michigan", "2020-2024"), ("Michigan", "2002-2019"), ("SPF", "2002-2019")):
+    g = models[(models.survey == sv) & (models.period == pk)].ratio_to_survey
+    N[f"racer.{RS[sv]}.lo.{HPER[pk]}"], N[f"racer.{RS[sv]}.hi.{HPER[pk]}"] = f"{g.min():.2f}", f"{g.max():.2f}"
+N["race.years.2024"] = str(int(N["racen.m.2024"]) // 12)
+
+
+def race_cell(sk, f, pk):
+    k = f"{sk}.{f}.{pk}"
+    if "race." + k not in N:
+        return "--"
+    return N["race." + k] if f == "survey" else f"{N['race.' + k]} ({N['racer.' + k]}){N['racemark.' + k]}"
+
+
+out = ["\\begin{tabular}{lcccc}", "\\toprule", " & \\multicolumn{2}{c}{Michigan, one year} & \\multicolumn{2}{c}{SPF, one year} \\\\",
+       "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}", " & 2002--2019 & 2020--2024 & 2002--2019 & 2020--2024 \\\\", "\\midrule"]
+for label, f in (("Survey", "survey"), ("Glide path to the SPF ten-year forecast", "glide"), ("Small VAR", "var"), ("Phillips curves", "pc"),
+                 ("Machine learning, no survey", "ml"), ("Machine learning correcting the survey", "mlc"), ("Smoothed inflation", "smooth"),
+                 ("Past-year inflation", "past"), ("Average of the models", "avg"), ("Survey less its bias of the last ten years", "debias"),
+                 ("Michigan reading known at the SPF deadline", "mich")):
+    if f in ("avg", "debias"):
+        out.append("\\midrule")
+    out.append(label + " & " + " & ".join(race_cell(sk, f, pk) for sk in ("m", "s") for pk in ("0219", "2024")) + " \\\\")
+out += ["\\bottomrule", "\\end{tabular}"]
+(HERE / "tables" / "race.tex").write_text("\n".join(out) + "\n")
+
 # ---- tables of the filter and of the preliminary release ------------------------------------------
 rows = [("Before the release, target: the preliminary reading", "bp", "bpp"), ("Before the release, target: the final reading", "bf", None),
         ("After the release, gain over the preliminary", "ag", "ap")]
@@ -243,4 +285,4 @@ out += ["\\bottomrule", "\\end{tabular}"]
 body = ["\\makeatletter", "\\newcommand{\\N}[1]{\\@ifundefined{N@#1}{\\PackageError{paper}{Unknown number #1}{Run make_numbers.py}}{\\csname N@#1\\endcsname}}"]
 body += [f"\\@namedef{{N@{k}}}{{{v}}}" for k, v in sorted(N.items())] + ["\\makeatother"]
 (HERE / "numbers.tex").write_text("\n".join(body) + "\n")
-print(len(N), "numbers;", "tables: information, release, revision, slopes, disagreement")
+print(len(N), "numbers;", "tables: information, release, revision, slopes, disagreement, race")
